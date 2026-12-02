@@ -44,7 +44,7 @@ A suggestion looks like this:
 
 ## How it works
 
-A daily background run (via an optional hook) fetches curated channels — defaults: [GenAI PM wiki](https://genaipm.com/wiki/tools?sort=recent), [AI News](https://news.smol.ai/rss.xml), [TLDR AI](https://tldr.tech/api/rss/ai); swappable at onboarding — records dated sightings per item, applies the gate and review, and rewrites your personal digest (a scored shortlist plus a watching list with promote-conditions). Suggestions draw only from the reviewed shortlist and always carry the card, the caveats, and a dual citation: the aggregator *and* the original source. Scout asks once per project whether to track it ("track / don't / ask me later") and keeps descriptions fresh from your CLAUDE.md/README automatically.
+A daily background run (via an optional hook) fetches curated channels — defaults: [GenAI PM wiki](https://genaipm.com/wiki/tools?sort=recent), [AINews](https://latent.space/feed), [TLDR AI](https://tldr.tech/api/rss/ai); swappable at onboarding — records dated sightings per item, applies the gate and review, and rewrites your personal digest (a scored shortlist plus a watching list with promote-conditions). Suggestions draw only from the reviewed shortlist and always carry the card, the caveats, and a dual citation: the aggregator *and* the original source. Scout asks once per project whether to track it ("track / don't / ask me later") and keeps descriptions fresh from your CLAUDE.md/README automatically.
 
 ## Install
 
@@ -75,7 +75,7 @@ A daily background run (via an optional hook) fetches curated channels — defau
    "Edit(~/.claude/scout/**)",
    "Bash(bash ~/.claude/scout/validate.sh:*)",
    "WebFetch(domain:genaipm.com)",
-   "WebFetch(domain:news.smol.ai)",
+   "WebFetch(domain:latent.space)",
    "WebFetch(domain:tldr.tech)",
    "WebFetch(domain:huggingface.co)",
    "WebSearch"
