@@ -46,7 +46,7 @@ If `profile.json` doesn't exist: create it from the defaults in this file's Sour
    - **Agentic security** — prompt injection, sandboxing, permissions, secure agent design
    - **Career signal** — what shows up in AI-engineer job postings and interviews right now *(+ hint: ecosystem deep-dive of one named stack; product/PM capability lens)*
    Goals steer scoring: they shape the `value` dimension and fit-matching, so record them exactly as chosen.
-2. **Sources** — name the current defaults explicitly and ask defaults-or-changes: *"Default sources: GenAI PM wiki, AI News (Smol AI), TLDR AI (discovery) + HF daily papers, pasted briefs (corroboration). Use defaults?"* Options: **Use defaults (Recommended)** / **Make changes**. On changes, a follow-up dialog: Add a source / Remove a default / Both (removal picks from the defaults via multi-select — mind the 4-option limit, put the fifth behind Other). Any **added** source gets a quick fitness check before it counts: is it **discovery** material (broad, aggregated, recurring coverage), **corroboration** (independent hands-on voices, single-perspective diaries), or **calibration** (periodic adoption-staged reports)? Single-voice or launch-hype feeds must not enter the discovery role — that would defeat the traction gate.
+2. **Sources** — name the current defaults explicitly and ask defaults-or-changes: *"Default sources: GenAI PM wiki, AINews (Latent Space), TLDR AI (discovery) + HF daily papers, pasted briefs (corroboration). Use defaults?"* Options: **Use defaults (Recommended)** / **Make changes**. On changes, a follow-up dialog: Add a source / Remove a default / Both (removal picks from the defaults via multi-select — mind the 4-option limit, put the fifth behind Other). Any **added** source gets a quick fitness check before it counts: is it **discovery** material (broad, aggregated, recurring coverage), **corroboration** (independent hands-on voices, single-perspective diaries), or **calibration** (periodic adoption-staged reports)? Single-voice or launch-hype feeds must not enter the discovery role — that would defeat the traction gate.
 3. **Cadence** — confirm, don't interrogate: *"Suggestion cap — at least how many days between unprompted suggestions?"* with **7 days (Recommended)** first. Store as `profile.json.user.min_days_between_suggestions`.
 
 The new-project ask (see Profile maintenance) arrives as its own contextual dialog — "scout noticed you're working in <dir>..." — not folded into the setup bundle.
@@ -67,7 +67,7 @@ Read the live list from `profile.json.sources`. Each source has a `role`:
 
 Default channels (shipped with the skill; users may swap):
 - GenAI PM wiki (discovery): https://genaipm.com/wiki/tools?sort=recent + https://genaipm.com/wiki/concepts?sort=recent
-- AI News / Smol AI (discovery): https://news.smol.ai/rss.xml
+- AINews / Latent Space (discovery): https://latent.space/feed — the feed mixes AINews issues with Latent Space's own posts; count the whole feed as one channel
 - TLDR AI (discovery): https://tldr.tech/api/rss/ai — skip raw arXiv items for the tools track
 - Hugging Face daily papers API (corroboration, concepts only)
 - Pasted briefs (corroboration): newsletter content the user pastes into a session
