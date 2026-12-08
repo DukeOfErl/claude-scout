@@ -46,9 +46,17 @@ hand edits to `settings.json`, and keeps working when the user is away for weeks
 - **What the user sees after a refresh**: one plain TL;DR line in the foreground session, and once more at
   the next session start (dim cyan `systemMessage`, distinct from the yellow warnings). **When nothing
   changed it says so plainly ("No changes"), never silence.**
-- **Optional private state repo**, offered as a fourth onboarding question: create a new private repo /
-  use the repo it is already in / no backup. A dedicated scout-only repo may auto-push (asked once); a
-  shared repo keeps ask-first. Never push state to a public repo.
+- **`userConfig` for simple settings** (decided 2026-12-08), the documented plugin mechanism: prompted at
+  install, stored in `settings.json`, editable in `/config`, passed to hooks as
+  `CLAUDE_PLUGIN_OPTION_<KEY>`. It holds minimum days between suggestions (replacing
+  `profile.json.user.min_days_between_suggestions`, which needs a migration), feed fetching on/off, and
+  auto-push for a dedicated state repo. `profile.json` keeps only what `userConfig` cannot express:
+  sources with roles, learning goals, the project profile. plugin-dev's `.claude/<plugin>.local.md`
+  pattern was rejected: it predates `userConfig` and is per project, while scout's settings are per user.
+- **Onboarding shrinks** to what `userConfig` cannot hold: learning goals, sources, and the state repo.
+- **Optional private state repo**, offered in onboarding: create a new private repo / use the repo it is
+  already in / no backup. A dedicated scout-only repo may auto-push (the `userConfig` switch, off by
+  default); a shared repo keeps ask-first. Never push state to a public repo.
 - **`allowed-tools` frontmatter** carries the refresh skill's tool grants (see Verified).
 - **Directory submission** (claude.ai/directory) is an optional final step, only after checking the
   platform support table: the directory reaches claude.ai and Cowork users, where local files, hooks and
@@ -101,13 +109,6 @@ Release 0.2.0 after 1, 2 and 5.
 
 ## Open
 
-- **`userConfig` for simple settings** (proposed, not yet decided): the documented plugin mechanism
-  (prompted at install, stored in `settings.json`, editable in `/config`, passed to hooks as
-  `CLAUDE_PLUGIN_OPTION_<KEY>`). Candidates: minimum days between suggestions, feed fetching on/off,
-  auto-push for a dedicated state repo. `profile.json` would keep only what `userConfig` cannot express:
-  sources with roles, learning goals, the project profile. Onboarding would shrink accordingly.
-  plugin-dev's `.claude/<plugin>.local.md` pattern is not an option: it predates `userConfig` and is
-  per project, while scout's settings are per user.
 - Interactive confirmation of the `allowed-tools` findings above.
 - Whether a SessionStart hook's `initialUserMessage` could start `/scout:refresh` as a user-typed command
   (no Skill approval needed) without hijacking the session; untested idea, possibly a bad one.
