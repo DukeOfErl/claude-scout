@@ -16,7 +16,12 @@ hand edits to `settings.json`, and keeps working when the user is away for weeks
 - **Plugin name `scout`** (a name starting `claude-` is reserved and fails validation). Repo stays
   `claude-scout`. `plugin.json` sets `version`; without it every commit is a release.
 - **Layout**: the shipped plugin lives in `plugins/scout/`; the repo root holds the marketplace file,
-  OpenSpec, tests and fixtures, none of which ship to users.
+  OpenSpec, tests, fixtures and the developer docs. Both layouts are documented (plugin at the repo root
+  with marketplace source `./`, or `plugins/<name>/` as in Anthropic's own marketplace). The subfolder is
+  required here because with source `./` the whole repo is copied into every user's plugin cache, and
+  users must not get the developer material: project `CLAUDE.md`, `docs/`, ADRs, OpenSpec. A `CLAUDE.md`
+  at the plugin root would also make `claude plugin validate --strict` fail ("not loaded as project
+  context").
 - **Own marketplace** in this repo (`.claude-plugin/marketplace.json`, entry source `./plugins/scout`).
 - **State stays in `~/.claude/scout/`**, not `${CLAUDE_PLUGIN_DATA}` (deleted on uninstall, and inside the
   protected `~/.claude/plugins`) and not per project (would put a cross-project profile into code repos).
@@ -96,6 +101,13 @@ Release 0.2.0 after 1, 2 and 5.
 
 ## Open
 
+- **`userConfig` for simple settings** (proposed, not yet decided): the documented plugin mechanism
+  (prompted at install, stored in `settings.json`, editable in `/config`, passed to hooks as
+  `CLAUDE_PLUGIN_OPTION_<KEY>`). Candidates: minimum days between suggestions, feed fetching on/off,
+  auto-push for a dedicated state repo. `profile.json` would keep only what `userConfig` cannot express:
+  sources with roles, learning goals, the project profile. Onboarding would shrink accordingly.
+  plugin-dev's `.claude/<plugin>.local.md` pattern is not an option: it predates `userConfig` and is
+  per project, while scout's settings are per user.
 - Interactive confirmation of the `allowed-tools` findings above.
 - Whether a SessionStart hook's `initialUserMessage` could start `/scout:refresh` as a user-typed command
   (no Skill approval needed) without hijacking the session; untested idea, possibly a bad one.
