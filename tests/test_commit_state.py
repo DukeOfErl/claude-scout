@@ -182,6 +182,28 @@ class WhatIsCommitted(Base):
         self.assertEqual(record.get("last_commit"), git(self.state, "rev-parse", "--short", "HEAD").strip())
 
 
+class UnpushedCount(Base):
+    def test_ahead_count_recorded_after_commit(self):
+        """Spec: background runs only report local unpushed counts; the model has no git, so the hook
+        records the count after each commit and status reads it from the record view."""
+        origin = os.path.join(self.tmp, "origin.git")
+        subprocess.run([REAL_GIT, "init", "-q", "--bare", origin], check=True)
+        self.baseline()
+        git(self.state, "remote", "add", "origin", origin)
+        git(self.state, "push", "-q", "-u", "origin", "main")
+        self.write("state.json", {"items": [{"id": "a1"}]})
+        self.stop()
+        self.write("state.json", {"items": [{"id": "a2"}]})
+        self.stop()
+        self.assertEqual(self.record().get("ahead"), 2)
+
+    def test_no_upstream_records_none(self):
+        self.baseline()
+        self.write("state.json", {"items": [{"id": "n1"}]})
+        self.stop()
+        self.assertIsNone(self.record().get("ahead"))
+
+
 class RepositoryChecks(Base):
     def _refused(self, reason_fragment):
         out = self.stop()

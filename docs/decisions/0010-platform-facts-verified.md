@@ -52,6 +52,9 @@ settings excluded. The probe plugin is kept out of the repo. Its skills and hook
 | Model-invoked `Skill` calls to plugin skills **without** `allowed-tools`. | Allowed with no approval. A skill that grants nothing needs no approval. |
 | `context: fork` with `agent: probe:refresher` (namespaced). | `SubagentStop.agent_type` is `probe:refresher`. |
 | `context: fork` with `agent: refresher` (bare). | It silently ran as `general-purpose`, so the agent must be namespaced. |
+| A skill `Read`s `${CLAUDE_PLUGIN_ROOT}/policy.md` with no `Read` grant, or with `Read(${CLAUDE_PLUGIN_ROOT}/**)`. | **Denied both times**: the variable is not substituted in `Read` rules, and reads outside the working directory need approval. |
+| Skill injection `` !`cat "${CLAUDE_PLUGIN_ROOT}/policy.md"` `` with a matching Bash allow rule. | **Blocked**: `cat` of a file outside the working directory is refused, whatever the rule says. |
+| Skill injection `` !`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy"` `` with `allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy")`, from a plugin path containing a space. | **Allowed**, and the policy text is inlined. The control without the rule needs approval. |
 | SessionStart / Stop / PreToolUse / SubagentStop stdin and env. | As documented: `source: startup` on start; `tool_input.skill` on PreToolUse(Skill); the three `CLAUDE_*` variables in env. |
 
 **Not yet verified**, because it needs an interactive session: whether a `background: true` fork lets

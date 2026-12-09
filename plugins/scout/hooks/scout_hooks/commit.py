@@ -200,4 +200,6 @@ def run(state_dir, env, hooks_dir, record, today):
             reason, action = _failure_from_git(result.stderr + result.stdout)
             return _refuse(reason, action)
     head = git.run("rev-parse", "--short", "HEAD")
+    upstream = git.run("rev-list", "--count", "@{u}..HEAD")
+    record["ahead"] = int(upstream.stdout.strip()) if upstream.returncode == 0 and upstream.stdout.strip().isdigit() else None
     return Outcome("committed", commit=head.stdout.strip() or None)

@@ -173,6 +173,16 @@ says to drop the profile key only when it equals the setting. New options are an
   stops at once.
 - `status` uses the `reader` fork for the report. The main thread asks the push question if one is due.
 
+**How each command gets the shared policy.** `policy.md` exists once, in the plugin. Each SKILL.md
+inlines it at invocation with `` !`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy"` ``, under the exact
+allow rule `Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy")`. A `Read` of the plugin directory
+would prompt: `${CLAUDE_PLUGIN_ROOT}` is not substituted in `Read` rules, and `cat` outside the
+working directory is refused (ADR 0010).
+
+**The `reader` agent** reads the state and digest, and for `suggest` it also records the suggestion
+and the user's reaction in `state.json`. So the main thread never reads the feed-derived files. The
+skill's grants carry into the agent the skill spawns.
+
 **Model-invoked commands**: a plugin `PreToolUse` hook on `Skill` returns `allow` only when
 `tool_input.skill` is exactly `scout:refresh` or `scout:suggest`. The probe in ADR 0010 showed it works,
 and that a sibling skill it does not name is still denied. A model-invoked skill with `allowed-tools`

@@ -17,14 +17,14 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 3. Policy and skills (a port: review as new text)
 
-- [ ] 3.1 Move the body of `SKILL.md` into `plugins/scout/policy.md` and review it as new text. Changes:
+- [x] 3.1 Move the body of `SKILL.md` into `plugins/scout/policy.md` and review it as new text. Changes:
   - remove persist steps 1–6, `validate.sh` and `uncommitted_since`;
   - the state path becomes `~/.scout/`;
   - the cadence comes from D8, and the profile key is dropped only when equal;
   - add the rules "announce a model-invoked command in one sentence; no retry after a refusal" and "no refresh while `state.json` does not parse".
 
   Verify: grep finds no `~/.claude/scout`, `validate.sh`, `check-due.sh` or `~/.claude/skills/scout`, and the review findings are listed in the PR.
-- [ ] 3.2 Onboarding in the policy: `/scout:suggest` only, two questions, the settings dialog named for the cadence, ending with the first refresh and expectations. Refresh and status without a profile answer the fixed line. Verify: the onboarding spec's scenarios are walked through against the text and noted in the PR.
+- [x] 3.2 Onboarding in the policy: `/scout:suggest` only, two questions, the settings dialog named for the cadence, ending with the first refresh and expectations. Refresh and status without a profile answer the fixed line. Verify: the onboarding spec's scenarios are walked through against the text and noted in the PR.
 - [ ] 3.3 Write the three SKILL.md files and the `refresher`/`reader` agents per D9, with exact grants per D2. Verify: `claude plugin validate --strict` passes, and the plugin-dev `skill-reviewer` agent's findings are addressed.
 
 ## 4. SessionStart hook (port of `check-due.sh`, reviewed as new code)
