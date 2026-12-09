@@ -12,8 +12,8 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 2. Scaffold
 
-- [ ] 2.1 Create the marketplace and `plugin.json` (name `scout`, version `0.2.0-alpha.1`, `userConfig.min_days_between_suggestions` with no default), `LICENSE`, and a user README in `plugins/scout/`. Verify: `claude plugin validate --strict` passes on both. If the pre-release version is rejected, use `0.2.0` and update the plugin-distribution scenario.
-- [ ] 2.2 Add `tests/` with a stdlib `unittest` runner and a synthetic-fixtures folder. Add a test that fails if any fixture lacks `"synthetic": true` or contains a path under the maintainer's home. Verify: the runner exits 0. Then a deliberately failing test and an unmarked fixture each make it exit non-zero.
+- [x] 2.1 Create the marketplace and `plugin.json` (name `scout`, version `0.2.0-alpha.1`, `userConfig.min_days_between_suggestions` with no default), `LICENSE`, and a user README in `plugins/scout/`. Verify: `claude plugin validate --strict` passes on both. If the pre-release version is rejected, use `0.2.0` and update the plugin-distribution scenario.
+- [x] 2.2 Add `tests/` with a stdlib `unittest` runner and a synthetic-fixtures folder. Add a test that fails if any fixture lacks `"synthetic": true` or contains a path under the maintainer's home. Verify: the runner exits 0. Then a deliberately failing test and an unmarked fixture each make it exit non-zero.
 
 ## 3. Policy and skills (a port: review as new text)
 
