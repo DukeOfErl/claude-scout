@@ -2,27 +2,32 @@
 
 ## Why
 
-Scout keeps working only while the user keeps opening sessions. Each feed holds a limited window:
-measured on 2026-11-10 and again on 2026-12-08, about 4 weeks for TLDR AI and 2 weeks for AINews. A
-longer absence silently loses every sighting in between. That also skews the traction gate, whose
-"≥2 channels ≥14 days apart" arithmetic depends on dated sightings. The brief chose option A: backfill
-from each source's dated archive, and say plainly when a gap is longer than any archive can cover.
-Work package 4 of `docs/plugin-release-brief.md`.
+Scout keeps working only while the user keeps opening sessions. Each feed holds a limited window, about
+4 weeks for TLDR AI and 2 weeks for AINews (measured 2026-11-10 and 2026-12-08). A longer absence
+silently loses every sighting in between, which also skews the traction gate's "≥2 channels ≥14 days
+apart" arithmetic. The brief chose option A: backfill from each source's dated archive, and say plainly
+when a gap is longer than any archive can cover. Work package 4 of `docs/plugin-release-brief.md`.
 
 ## What Changes
 
-- Each source in `profile.json` may declare an optional **`archive`**: dated pages (a URL template with a
-  date) or a paged listing (a URL template with an offset). The defaults are configured for TLDR AI
-  (dated pages) and AINews (Latent Space's paged archive). GenAI PM has no dated history and gets none.
-- After an absence, the daily fetch **detects the gap** for each source, as days since its last
-  successful fetch compared with its window depth from the source check. Where the gap exceeds the
-  window and an archive exists, it **backfills** the missing span into the cache, within fixed request
-  limits.
-- Backfilled entries become sightings **dated by their publication date** and marked as backfilled, so
-  the gate's day arithmetic stays correct.
-- When a gap is longer than a source's window and it has no working archive, or longer than the
-  backfill limit, the user is told once: which sources, which dates may be missing.
-- The source check also verifies each configured archive (reachable, parseable, dated).
+- **Optional archive per source** in `profile.json`, of two kinds:
+  - dated pages: a URL template with a date, for TLDR AI;
+  - a paged listing: a URL template with an offset, for Latent Space's archive endpoint.
+
+  Snapshot sources, such as GenAI PM, have none and need none.
+- **Gap detection per source** after an absence: days since the source's last successful fetch,
+  compared with its window depth from the source check. Spans beyond the window are backfilled from the
+  archive into the cache, newest first, within fixed limits. A Latent Space post costs one request
+  within that budget.
+- **Dating**: backfilled entries become sightings dated by their **publication date** and marked as
+  backfilled. Live sightings keep fetch dating, so the gate is not loosened for normal runs. A task
+  replays the maintainer's state under both rules and lists what newly passes.
+- **Days without an issue**: TLDR's dated pages answer 307 on days without an issue. They are not
+  followed and count as "no issue".
+- **Reporting**: spans that stay uncovered (no archive, a broken archive, or a limit hit) are reported
+  once per source, within the session-start budget. Snapshot sources are never reported. The run's
+  TL;DR mentions how many days were backfilled.
+- **The source check probes each configured archive.** A broken archive warns.
 
 ## Capabilities
 
@@ -33,15 +38,15 @@ Work package 4 of `docs/plugin-release-brief.md`.
 
 ### Modified Capabilities
 
-- `source-check` (introduced by `source-check`): adds archive verification. This is an ADDED delta, so
-  it archives after `source-check`.
+- `source-check` (from `source-check`): adds archive verification. This is an ADDED delta, so it
+  archives after `source-check`.
 
 ## Impact
 
-- `profile.json.sources[].archive` is a new optional field. Existing profiles without it keep working.
-  The defaults are added to the maintainer's profile in a one-time migration, shown to the user before
-  it is written.
-- `fetch_feeds.py` gains backfill. Archive parsers: `dated-pages` HTML for TLDR, `substack-archive` JSON
-  for Latent Space. The Substack endpoint is undocumented: the source check catches it if it changes.
-- Policy: the refresh treats backfilled entries as dated sightings, and the TL;DR mentions a backfill.
-- Depends on `source-check` (window depth, fetcher, host rules). Not needed for 0.2.0.
+- `profile.json.sources[].archive` is a new optional field. The defaults are added to existing profiles
+  through an offer that shows the diff before writing.
+- `fetch_feeds.py` gains backfill, with the `tldr-issue` parser (no redirects) and a `substack-archive`
+  parser. The Substack endpoint is undocumented, so the source check watches it.
+- Policy: backfilled entries are dated sightings marked `backfill: true`. The TL;DR builder adds the
+  backfill clause.
+- Depends on `source-check`. Not needed for 0.2.0.

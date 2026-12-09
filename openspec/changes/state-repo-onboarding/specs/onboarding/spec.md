@@ -3,34 +3,42 @@
 ## MODIFIED Requirements
 
 ### Requirement: Onboarding questions in one dialog
-Onboarding SHALL ask, in one dialog, for learning goals (multi-select, 1–3, free text allowed), for
-sources (use defaults, or make changes), and for state backup. It SHALL NOT ask for the suggestion
-cadence, which is a plugin setting.
+Onboarding SHALL ask, in one dialog, for learning goals, for sources, and for state backup. Learning
+goals are a multi-select of 1–3, with free text allowed. Sources offer the defaults or making changes.
+Onboarding SHALL NOT ask for the suggestion cadence, which is a plugin setting.
 
 #### Scenario: Questions asked
 - **WHEN** onboarding runs
-- **THEN** the dialog holds exactly the learning-goals, sources and state-backup questions, and states that the suggestion cadence is in `/config`
+- **THEN** the dialog holds exactly the learning-goals, sources and backup questions, and names the plugin settings dialog as the place for the cadence
 
 ## ADDED Requirements
 
-### Requirement: Backup choices depend on where the state lives
-When the state directory is not inside a git repository, the backup question SHALL offer "create a new
-private repository" and "no backup". When it is inside one, it SHALL offer "use this repository",
-naming it, and "no backup". The choice SHALL be recorded in `profile.json.state_backup` with its date.
+### Requirement: Backup choices
+When `~/.scout/` is not a repository, the backup question SHALL offer "Create a private repo for scout
+(`scout-state`)" and "No backup". The create option's description SHALL say where the repository will
+live. Without an authenticated `gh`, it SHALL say that history then stays on this disk only.
 
-#### Scenario: Fresh user, no repository
-- **WHEN** onboarding runs and `~/.claude/scout/` is in no repository
-- **THEN** the backup question offers creating a private repository or no backup
+#### Scenario: Fresh user with gh
+- **WHEN** onboarding runs, `~/.scout/` is not a repository, and `gh` is authenticated
+- **THEN** the create option names a private GitHub repository `scout-state` under the user's account
 
-#### Scenario: State inside the user's config repository
-- **WHEN** `~/.claude/scout/` lies inside the repository at `~/.claude`
-- **THEN** the question offers using that repository, says it is shared with other files so pushes stay ask-first, or no backup
+#### Scenario: Fresh user without gh
+- **WHEN** `gh` is missing or not authenticated
+- **THEN** the create option says the history will be local only, on this disk
+
+### Requirement: An existing repository is used without asking
+When `~/.scout/` is already the top level of a repository, the backup question SHALL NOT be asked. The
+user SHALL be told once that it is used.
+
+#### Scenario: Restored on a new machine
+- **WHEN** the user cloned their `scout-state` repository into `~/.scout/` before onboarding
+- **THEN** no backup question is asked, and the user is told that the existing repository holds scout's history
 
 ### Requirement: Existing installs are asked once
-An install whose `profile.json` exists but has no `state_backup` SHALL be asked the backup question once,
-at the next foreground command. If its state is already inside a repository, it SHALL instead be told
-once that the repository is used and how to opt out, and `use this repository` SHALL be recorded.
+An install that has a `profile.json`, no repository at `~/.scout/` and no recorded backup choice SHALL be
+asked the backup question once, at the next foreground command. The answer SHALL be recorded so that it
+is not asked again.
 
 #### Scenario: Upgraded user without a repository
-- **WHEN** a 0.1.0 user's first foreground command runs after upgrading and their state is in no repository
-- **THEN** the backup question is asked once and the answer recorded, and it is not asked again
+- **WHEN** an upgraded user's first foreground command runs and `~/.scout/` is not a repository
+- **THEN** the backup question is asked once and the answer is recorded

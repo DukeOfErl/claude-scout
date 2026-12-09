@@ -2,71 +2,67 @@
 
 ## Context
 
-Builds on `source-check`: hardened fetcher, host allowlist, normalised cache, window depth stored in the
-check result, and async `fetch_feeds.py`. Probed on 2026-12-08 with curl:
+Builds on `source-check`: the hardened fetcher, the host allowlist, the cache in `~/.cache/scout/`,
+window depth in the check result, `fetch_feeds.py`, and the `tldr-issue` parser, which never follows
+redirects. Probed on 2026-12-08 and spot-checked on 2026-12-09:
 
-- `https://tldr.tech/ai/2026-10-01` answers 200 with that day's issue (87 KB HTML).
-  `https://tldr.tech/ai/2026-10-04` (a Sunday) answers 200 with no issue content, so "no issue" has to
-  be recognised from the page, not from the status.
-- `https://latent.space/api/v1/archive?sort=new&offset=0&limit=12` answers JSON with titles and dates.
-  It is Substack's undocumented endpoint. `https://latent.space/archive` is the HTML equivalent.
-- GenAI PM: no dated history (brief; see source-check Context).
+- `tldr.tech/ai/2026-10-01` answers 200 with that day's issue. `tldr.tech/ai/2026-10-04` and
+  `/2026-11-29` answer **307 → `/ai`**. Following the redirect would land on the latest issue, which is
+  a plausible-looking wrong answer.
+- `latent.space/api/v1/archive?sort=new&offset=0&limit=12` returns 12 dated posts as JSON, with titles
+  only. Their content takes one request per post. The endpoint is Substack's and undocumented.
+- GenAI PM is a `snapshot` source (source-check).
 
 ## Goals / Non-Goals
 
-**Goals:** continuous sightings across absences up to 60 days. Honest reporting beyond that.
+**Goals:** continuous sightings across absences up to 60 days, honest reporting beyond, no loosening of
+the gate for live runs.
 
-**Non-Goals:** backfilling more than 60 days. Re-running promotion reviews "as of" past dates, since
-reviews use today's evidence. Archives for user-added sources beyond the two shipped parsers.
+**Non-Goals:** more than 60 days; re-running promotion reviews "as of" past dates; archives for
+user-added sources beyond the two shipped parsers.
 
 ## Decisions
 
-### D1. The archive declaration lives in `profile.json`, the parsers in the plugin
-`archive: {kind, url, parser}`. `url` takes `{date}` (ISO) or `{offset}`. `parser` names a parser
-shipped in the plugin: `tldr-issue` or `substack-archive`. The declaration is data the model may
-write, which is why the URL's host must pass the same allowlist as feeds (source-check D4). A
-model-written archive therefore cannot reach a new host. The alternative, hard-coding archives per
-default source, was rejected because users who swap sources could not add one.
+### D1. Archive declaration in `profile.json`, parsers in the plugin
+`archive: {kind, url, parser}`. The URL contains `{date}` or `{offset}`, and the parser is one of
+`tldr-issue` or `substack-archive`. The URL's host passes the same allowlist as feeds, so a
+model-written archive cannot reach a new host.
 
-### D2. Gap per source, from the source's own last successful fetch
-The basis is the cache's newest successful `fetched_at` per source, not `state.json.last_checked`. The
-fetch hook can run without a refresh following it, and a refresh can fail while the fetch succeeded. A
-per-source gap is what the window depth is compared against.
+### D2. Gap per source from its own last successful fetch
+The cache's newest successful `fetched_at` per source is used, not `state.json.last_checked`: a fetch can
+succeed while a refresh fails, and the other way round.
 
-### D3. Backfill order and limits
-The uncovered span is the days from the last fetch to the oldest entry in today's feed. Days are
-fetched newest first, so a limit cuts off the oldest, least valuable days. Limits: 60 days back, 60
-requests a day, 1 request per second per host, and the fetch hook's existing caps. A paged listing
-pages back until its entries are older than the span's start or the limit is hit. Backfilled entries go
-to `cache/<source>/backfill-<YYYY-MM-DD>.json` with each entry's own date. The async hook's runtime
-grows by up to about a minute after a long absence, which is acceptable because session start does
-not wait.
+### D3. Order and limits
+- Days are fetched newest first, so a limit cuts the oldest.
+- Limits: 60 days back, 60 requests a day (shared by listing pages and post fetches), 1 request a second
+  per host, plus the fetcher's caps.
+- A paged listing pages back until entries are older than the span, then fetches each post in the span
+  within the budget.
+- Results go to `~/.cache/scout/feeds/<source>/backfill-<date>.json` with entry dates.
+- The async hook runs up to about a minute longer after a long absence, which is acceptable because
+  startup does not wait.
 
-### D4. Sighting dates
-The policy's sighting rule becomes: sightings are dated by the entry's publication date when the
-source gives one, else by the fetch date. Backfilled sightings carry `backfill: true`. This is
-consistent with today's behaviour for daily runs, where entry date and fetch date are within a day.
+### D4. Dating: backfill only
+Only `backfill: true` entries take their publication date, and live sightings stay on fetch date. The
+core-assumptions review showed that dating every sighting by publication date would let a first run pass
+"≥2 channels ≥14 days apart" on day one, by setting a 4-week-old TLDR entry against a fetch-dated GenAI
+PM sighting. That loosens the gate. Per the rule-change guidance, both directions are measured (task
+4.3) before merge: what newly passes under backfill dating, and what no longer passes.
 
 ### D5. Uncovered report
-Each uncovered span is recorded as `{source, from, to, reason}` in the hook record and shown once at
-the next session start (yellow, at most three lines), then kept in `/scout:status` for 30 days.
+Spans `{source, from, to, reason}` are stored in the hook record. They are rendered once through the
+session-start budget and kept in `/scout:status` for 30 days.
 
 ### D6. Migration
-The defaults gain `archive` entries in the shipped default profile. For an existing profile, the next
-foreground command offers to add the default archives to sources whose URL matches a default. It shows
-the diff first and writes only on yes. The maintainer's `ainews` source keeps its name: sightings key on
-it (profile note, 57 records).
+The default profile gains `archive` on TLDR AI and AINews. For an existing profile, the next foreground
+command offers to add archives to sources whose URL matches a default, shows the diff, and writes only on
+a yes. Source names are kept, because sightings key on them.
 
 ## Risks / Trade-offs
 
-- [The Substack endpoint changes] → the source check's archive probe warns (spec), and backfill falls back
-  to "not covered" with that reason.
-- [A TLDR "no issue" page changes shape and gets parsed as zero entries every day] → weekday pages with
-  zero entries more than twice in a span are reported as parser failure, not as no issue.
-- [Backfill makes old emerging items pass the gate in one run] → that is correct: they were seen in two
-  channels on those dates. Promotion still needs traction evidence and the review, both dated today.
-
-## Open Questions
-
-- Whether `paged-listing` needs a per-source page size setting. 12 works for Latent Space, and nothing
-  else uses it yet.
+- [The Substack endpoint changes] → the archive probe warns, and backfill reports "not covered" with
+  that reason.
+- [TLDR changes how it marks a day without an issue (for example 200 with the latest issue)] → the
+  issue-date check on the page still rejects it. A fixture covers a 200 whose date mismatches.
+- [Backfill lets old emerging items pass in one run] → correct when both sightings are real and dated.
+  Promotion still needs today's traction evidence and review. Task 4.3 lists what moves.

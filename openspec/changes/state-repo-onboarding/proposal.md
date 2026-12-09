@@ -2,29 +2,39 @@
 
 ## Why
 
-Scout's state holds weeks of dated sightings and reviews, and nothing restores it after a lost disk. In
-0.1.0 it is committed only if the user happens to keep `~/.claude/scout/` in a repository of their own,
-which a new user will not. The brief decides that onboarding should offer a private backup repository,
-and that a repository holding nothing but scout state may push by itself, when the user opts in.
-Work package 5 of `docs/plugin-release-brief.md`; release 0.2.0 needs it.
+Scout's state holds weeks of dated sightings and reviews, and nothing restores it after a lost disk.
+After `plugin-packaging`, scout commits only when `~/.scout/` is itself a repository, which a new user
+will not have. The brief decides that onboarding should offer a private repository for scout, and that a
+repository holding nothing but scout state may push by itself when the user opts in. Committing is
+automatic once the user has opened such a repository (maintainer's decision, 2026-12-09). Work package 5
+of `docs/plugin-release-brief.md`; release 0.2.0 needs it.
 
 ## What Changes
 
-- Onboarding gains a **state-backup question** in the same dialog. The brief calls it "the fourth
-  question", written before `plugin-packaging` moved the cadence question into `userConfig`, so it is
-  now the third. When the state directory is not in a repository, the choices are: create a new private
-  repository, or no backup. When it already is, the choices are: use that repository, or no backup.
-- **Creating a repository** initialises the state directory as a repository with an allowlist
-  `.gitignore` that admits only the three state files. It makes the first commit and, if GitHub's CLI is
-  available and authenticated, creates a **private** GitHub repository and pushes to it. The user is
-  told each step before it happens.
-- Existing installs are asked **once**, at the next foreground command, only if they have no repository
-  and have not answered before.
-- A new **auto-push setting** (`userConfig`, default off). With it on, the commit hook pushes after
-  each commit, but only for a **dedicated** repository: the state directory is the repository's top
-  level and it tracks only scout's files. The remote must be verified private, and every outgoing commit
-  must be scout's. Otherwise the ask-first rule stands. A shared repository is always ask-first.
-- "No backup" is respected even when the state directory happens to be inside a repository.
+- Onboarding gains a **backup question** in the same dialog. The brief's "fourth question" is now the
+  third, because the cadence moved to settings. It has two choices:
+  - **"Create a private repo for scout (`scout-state`)"**. Without GitHub's CLI, the option says
+    plainly that history then stays on this disk only.
+  - **"No backup"**.
+
+  When `~/.scout/` is already a repository, for example a clone restored on a new machine, the question
+  is not asked, and the user is told it is used.
+- **Creation is one shipped script, run with one approval.** It checks the git identity first, then:
+  1. initialises `~/.scout/` with an allowlist `.gitignore`;
+  2. makes the first commit;
+  3. creates a private GitHub repository owned by the authenticated user, if `gh` is available;
+  4. pushes;
+  5. verifies the repository's visibility.
+- **Existing installs** without a repository at `~/.scout/` are asked once, at the next foreground
+  command.
+- An **auto-push setting** (`userConfig`, off when unset). With it on, a detached process started after
+  a successful commit pushes, so the end of the turn is not stalled. Every check runs right before each
+  push:
+  - each outgoing commit touches only scout's files;
+  - the real push URL is the checked repository;
+  - the repository is private and owned by the authenticated user.
+
+  Otherwise the ask-first rule stands.
 
 ## Capabilities
 
@@ -34,21 +44,20 @@ None.
 
 ### Modified Capabilities
 
-- `onboarding`: the dialog gains the backup question, and existing installs are asked once.
-- `state-persistence`: the push rule allows auto-push for a dedicated, verified-private repository with
-  the setting on. Repository creation and the "no backup" choice are added.
+- `onboarding`: the dialog gains the backup question; existing installs are asked once.
+- `state-persistence`: the push rule gains the auto-push exception; repository creation is added.
 - `user-settings`: adds the auto-push switch.
 
-These capabilities are introduced by `plugin-packaging`. This change archives after it, because its
-MODIFIED deltas need those specs to exist (`openspec validate` notes this as info today).
+These come from `plugin-packaging`, so this change archives after it. `openspec validate` notes this as
+info today.
 
 ## Impact
 
-- Policy: the onboarding text and the once-only ask for existing installs. `profile.json` gains
-  `state_backup: {mode, decided}`, a user decision with no scalar setting, so it belongs in the profile.
-- `commit_state.py` gains the "none" check, the dedicated-repo test, the visibility check through `gh`
-  (cached for a day in the hook record) and the push step with a timeout. Push failures are recorded like
-  commit failures.
-- Needs `git`. GitHub creation needs `gh`. Without `gh`, a local repository is created and the user is
-  told how to add a remote.
-- README: backup options, what auto-push does, and never public. CHANGELOG.
+- New shipped script: `plugins/scout/bin/create-state-repo`, which is stdlib Python and calls `git`
+  and `gh`.
+- `on_stop.py` gains a detached push step with its own lock and failure records.
+- `profile.json.state_backup: {choice, date}` only prevents asking twice. No hook trusts it, because
+  commit consent is the repository's existence.
+- README: the backup choices, what auto-push does and its conditions, restoring on a new machine.
+  CHANGELOG.
+- Maintainer: create `scout-state` at `~/.scout/` with the script.

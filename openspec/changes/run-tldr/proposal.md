@@ -2,40 +2,40 @@
 
 ## Why
 
-A refresh runs in the background, and the user hears about it only if the model chooses to report it.
-Today a run that found nothing and a run that never happened look the same to the user. The brief
-decides that every refresh ends with one plain line, and that "nothing changed" is said, never left
-as silence. Work package 2 of `docs/plugin-release-brief.md`; release 0.2.0 needs it.
+A refresh runs in the background, and the user hears about it only if the model chooses to report it. A
+run that found nothing and a run that never happened look the same. The brief decides that every
+refresh ends with one plain line, and that "nothing changed" is said rather than left as silence. Work
+package 2 of `docs/plugin-release-brief.md`; release 0.2.0 needs it.
 
 ## What Changes
 
-- At the end of every refresh, the user sees **one TL;DR line** in the session where the refresh ran.
-  It names what changed in the digest: new items, promotions, demotions, rejections, re-reviews. When
-  nothing changed, it says **"No changes"**.
-- The same line is shown **once more at the next session start**, in dim cyan. That keeps it apart from
-  the yellow warnings, so a run finished in a session the user has since closed is still seen.
-- A refresh that ends **without recording a run** is reported as such instead of passing in silence.
-- The line is computed by a hook, from a comparison of item statuses before and after the run, not
-  written by the model. So it cannot claim a change that did not happen, and "No changes" is reliable.
+- At the end of every refresh, the user sees **one TL;DR line** in the session where it ran. It names
+  what changed in the digest (new items, promotions, demotions and rejections, re-reviews) by display
+  name. When nothing changed it says **"No changes"**.
+- The same line is shown **once more at the next session start**, in cyan, within the session-start
+  budget. That way a run finished in a session the user has since closed is still seen. Replays older
+  than three days are dropped.
+- A refresh agent that ends **without recording a run** is reported as a warning.
+- The line is **computed by a hook** from item statuses before and after the run, not written by the
+  model. It is kept in the hook record only: hooks never write scout state. `/scout:status` shows the
+  last three.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `run-summary`: the one-line result of a refresh, how it is computed, where and how often the user
-  sees it.
+- `run-summary`: the one-line result of a refresh, how it is computed and kept, and where and how often
+  the user sees it.
 
 ### Modified Capabilities
 
-None. `session-start-notice` (from `plugin-packaging`) gains a caller but no changed requirement: the
-replay is specified in `run-summary`.
+None. The replay obeys `session-start-notice`'s grammar and budget (from `plugin-packaging`) without
+changing its requirements.
 
 ## Impact
 
-- New hook script `plugins/scout/hooks/announce_run.py` on `Stop` and `SubagentStop`. The
-  SessionStart hook gains the replay. The hook-owned record gains a status snapshot and a
-  "last replayed" marker.
-- `state.json.run_log` entries gain a `tldr` field written by the hook path, so `/scout:status` can show
-  recent TL;DRs. No other state format change.
-- Depends on `plugin-packaging` (hook package, hook record, SessionStart hook). Lands after it.
-- README: one sentence on what the user sees after a refresh. CHANGELOG entry.
+- A new announce step in `on_stop.py`, which runs before the commit in the same sequential entry point.
+  It is not a second hook, because hooks on one event run in parallel.
+- The hook record gains a status snapshot, the last three TL;DRs and a pending replay. No state format
+  change.
+- Depends on `plugin-packaging` and lands after it. README sentence, CHANGELOG entry.

@@ -112,3 +112,35 @@ Release 0.2.0 after 1, 2 and 5.
 - Interactive confirmation of the `allowed-tools` findings above.
 - Whether a SessionStart hook's `initialUserMessage` could start `/scout:refresh` as a user-typed command
   (no Skill approval needed) without hijacking the session; untested idea, possibly a bad one.
+
+## Revisions 2026-12-09 (after the plan reviews)
+
+Three reviews of the first proposals (security, core assumptions, user experience) contradicted several
+platform assumptions above. The maintainer then decided four points. The OpenSpec changes carry the
+detail. This section records what the brief above no longer gets right.
+
+- **State moves to `~/.scout/`** (reverses "State stays in `~/.claude/scout/`"). `~/.claude/` is a
+  protected path: file-tool writes there prompt or go to the auto-mode classifier, whatever the allow
+  rules or `allowed-tools` say (permission-modes docs, read 2026-12-08). Outside it, exact
+  `Edit(~/.scout/<file>)` grants work. `Write(path)` rules never match, and `Edit(path)` covers all file
+  tools.
+- **Commits only into a repository opened for scout.** The hook commits only when `~/.scout/` is itself
+  a repository's top level: created at onboarding, or cloned there to restore. It never commits into an
+  enclosing repository. It checks the repository before running git (no gitfile, no `commondir`, config
+  keys on an allowlist), runs git without repository-supplied programs, and refuses secret-like content.
+  The "use the repo it's already in" onboarding choice is dropped.
+- **GenAI PM is a `snapshot` source.** Its listing has no per-entry dates (measured 2026-12-08). A
+  snapshot warns instead of failing on undated entries, and fails when its item links have not changed
+  for 14 days.
+- **Onboarding has two questions**, learning goals and sources, and `state-repo-onboarding` adds the
+  third, backup. "The fourth onboarding question" above is stale.
+- **Hooks on one event run in parallel**, so `Stop`/`SubagentStop` have one sequential entry point.
+- **Hooks never write scout state.** The TL;DR and failure records live in the plugin data directory,
+  and the feed cache in `~/.cache/scout/`.
+- **Run TL;DR colour is cyan, not dim cyan**, because dim is near-invisible on light themes.
+- **Versions**: merged work packages carry `0.2.0-alpha.N`, and the release is `0.2.0`.
+- **Maintainer's install** comes from the GitHub marketplace. A local-path marketplace loads in place,
+  ignores `version`, and would run a dev checkout's hooks in every session.
+- **Open item closed**: a SessionStart `initialUserMessage` applies only with `-p`, so it cannot start
+  `/scout:refresh` interactively. Instead, a plugin `PreToolUse` hook approving only `scout:refresh` and
+  `scout:suggest` is probed in `plugin-packaging` task 1.3.

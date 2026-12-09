@@ -1,66 +1,122 @@
 # Tasks
 
-Branch: `feat/plugin-packaging` off `main`, after `plan/plugin-release` is merged. Design: design.md.
-Platform facts come from `docs/plugin-release-brief.md` (Claude Code 2.1.339). Each verification below
-records the date, the version and the command it was checked with, in ADR 0010.
+Branch: `feat/plugin-packaging` off `main` after `plan/plugin-release` is merged. Design: design.md.
+Every platform check records the date, `claude --version` and the command or docs page in ADR 0010.
 
-## 1. Close the platform unknowns (throwaway plugin via `--plugin-dir`, nothing committed but notes)
+## 1. Confirm platform facts the design relies on (throwaway plugin via `--plugin-dir`)
 
-- [ ] 1.1 Read the current plugin manifest, skills, hooks and `userConfig` docs on code.claude.com and compare them with the brief. Verify: every difference is recorded in ADR 0010 with the docs date and the installed `claude --version`.
-- [ ] 1.2 O1: is `${CLAUDE_PLUGIN_ROOT}` substituted in SKILL.md content? O3: is `${user_config.KEY}`? Verify: a probe skill echoes both, and the result picks the D2/D8 path.
-- [ ] 1.3 O2: are `CLAUDE_PLUGIN_DATA` and `CLAUDE_PLUGIN_OPTION_<KEY>` given to hook commands? Check `Stop`/`SubagentStop`/`PostToolUse` stdin fields too. Verify: a probe hook dumps its env and stdin to a scratch file. Record the result, and choose D6's location.
-- [ ] 1.4 Interactive `allowed-tools` checks (the brief's Open item): a one-time prompt on a model-invoked Skill call, and whether `Write(~/.claude/scout/**)` scoping works. Verify: a path-scoped write inside is not prompted and a write outside is prompted. Otherwise D9 drops `Write`/`Edit`.
-- [ ] 1.5 Does `context: fork` with a `background: true` agent run without blocking the foreground interactively? Verify: type in the foreground while the probe agent sleeps. Record the outcome for D10.
+- [ ] 1.1 Read the current plugins-reference, hooks, skills, permissions and permission-modes docs, and confirm design Context line by line. Verify: ADR 0010 lists each fact with page, date and version, and any difference is fixed in design.md before coding.
+- [ ] 1.2 Exact grants: a probe skill with `Edit(~/.scout/state.json)` writes it without a prompt in default mode, and a write to `~/.scout/.git/config` from the same skill prompts. Verify: both outcomes are recorded. If the first prompts, stop and revisit D2 with the maintainer.
+- [ ] 1.3 Model-invoked approval: probe a plugin `PreToolUse` hook on `Skill` that allows only `scout:refresh`/`scout:suggest`. Verify: a model-invoked `scout:refresh` runs without a prompt, a model-invoked other skill still prompts, and a control run without the hook prompts. Adopt per D9 only if all three hold.
+- [ ] 1.4 Forks: `context: fork` + `background: true` runs without blocking the foreground interactively, `SubagentStop` reports `agent_type` `scout:refresher`, and a `systemMessage` from `SubagentStop` is shown to the user. Verify: each observed in a live session and recorded.
 
-## 2. Scaffold the plugin and marketplace
+## 2. Scaffold
 
-- [ ] 2.1 Create `.claude-plugin/marketplace.json` (one entry, source `./plugins/scout`) and `plugins/scout/.claude-plugin/plugin.json` (name `scout`, version `0.2.0`, description, author, license, repository, `userConfig.min_days_between_suggestions` number, default 7). Add `LICENSE` and a short user README in `plugins/scout/`. Verify: `claude plugin validate --strict` passes on both with no warnings.
-- [ ] 2.2 Add `tests/` with a stdlib `unittest` runner (`python3 -m unittest discover tests`) and a fixtures folder. Verify: the runner exits 0 with one placeholder test, and one deliberately failing test makes it exit non-zero.
+- [ ] 2.1 Create the marketplace and `plugin.json` (name `scout`, version `0.2.0-alpha.1`, `userConfig.min_days_between_suggestions` with no default), `LICENSE`, and a user README in `plugins/scout/`. Verify: `claude plugin validate --strict` passes on both. If the pre-release version is rejected, use `0.2.0` and update the plugin-distribution scenario.
+- [ ] 2.2 Add `tests/` with a stdlib `unittest` runner and a synthetic-fixtures folder. Add a test that fails if any fixture lacks `"synthetic": true` or contains a path under the maintainer's home. Verify: the runner exits 0. Then a deliberately failing test and an unmarked fixture each make it exit non-zero.
 
-## 3. Shared policy and three skills (a port: review it as new text)
+## 3. Policy and skills (a port: review as new text)
 
-- [ ] 3.1 Move the body of `SKILL.md` into `plugins/scout/policy.md`, and review it line by line as new text, not as moved text. Remove what hooks now do (persist steps 1–6, the `validate.sh` instructions, `uncommitted_since`). Keep the push rules and the foreign-material rule. Replace `profile.json` cadence reads with the D8 setting. Add "drop `uncommitted_since` and the old cadence key on the next write". Verify: grep shows no `validate.sh`, `check-due.sh`, `~/.claude/skills/scout` or `uncommitted_since` outside that migration note. Every review finding is fixed or listed in the PR.
-- [ ] 3.2 Rewrite onboarding in the policy to the two-question dialog. Its text points to `/config` for the cadence. Verify: the onboarding spec's scenarios are walked through against the text, and the result is noted in the PR.
-- [ ] 3.3 Write `skills/suggest`, `skills/refresh` and `skills/status` as thin SKILL.md files: frontmatter with description, `allowed-tools` per D9 (adjusted by 1.4) and `context: fork` + agent for refresh (per 1.5). The body reads the policy through the path chosen in 1.2, then runs the mode-specific steps. Verify: `claude plugin validate --strict` passes, and the plugin-dev `skill-reviewer` agent runs on all three with its findings addressed.
-- [ ] 3.4 `status` reads the hook record (D6) for the failure line and the unpushed counts. Verify: with a hand-made record, `/scout:status` under `--plugin-dir` shows both.
+- [ ] 3.1 Move the body of `SKILL.md` into `plugins/scout/policy.md` and review it as new text. Changes:
+  - remove persist steps 1–6, `validate.sh` and `uncommitted_since`;
+  - the state path becomes `~/.scout/`;
+  - the cadence comes from D8, and the profile key is dropped only when equal;
+  - add the rules "announce a model-invoked command in one sentence; no retry after a refusal" and "no refresh while `state.json` does not parse".
+
+  Verify: grep finds no `~/.claude/scout`, `validate.sh`, `check-due.sh` or `~/.claude/skills/scout`, and the review findings are listed in the PR.
+- [ ] 3.2 Onboarding in the policy: `/scout:suggest` only, two questions, the settings dialog named for the cadence, ending with the first refresh and expectations. Refresh and status without a profile answer the fixed line. Verify: the onboarding spec's scenarios are walked through against the text and noted in the PR.
+- [ ] 3.3 Write the three SKILL.md files and the `refresher`/`reader` agents per D9, with exact grants per D2. Verify: `claude plugin validate --strict` passes, and the plugin-dev `skill-reviewer` agent's findings are addressed.
 
 ## 4. SessionStart hook (port of `check-due.sh`, reviewed as new code)
 
-- [ ] 4.1 Write tests first, from the session-start-notice spec and not from `check-due.sh`'s output, against fixture state directories. Cover: missing dir → silent, refresh due, suggestion due with exact numbers, silence warning, fresh install with nothing eligible, truncated `state.json`, persistence-failure line, leftover 0.1.0 hook, setting precedence including the `"weekly"` fallback, and non-default state dir context. Verify: the tests fail against an empty stub.
-- [ ] 4.2 Implement `hooks/session_start.py` and the shared package (state dir per D4, `effective_min_days()` per D8, project path and summary hash per D9). Wire it in `hooks/hooks.json`. Verify: 4.1 passes, and a timing test on a 600 KB synthetic `state.json` finishes in under 300 ms.
+- [ ] 4.1 Write tests first, from the session-start-notice spec and not from `check-due.sh` output, on synthetic state dirs. Cover:
+  - startup only;
+  - the grammar, with colour stripped;
+  - control characters stripped;
+  - the budget with five notices;
+  - once per day;
+  - the setup hint;
+  - refresh-due and suggestion-due context with exact numbers;
+  - active-day silence (absence → no warning; 7 active days → the exact line);
+  - persistence line with action;
+  - unparsable and FIFO `state.json`;
+  - leftover hook and skill;
+  - project context in a linked worktree with no git process (assert with a `PATH` lacking git);
+  - settings precedence, including the mismatch notice and `"weekly"`.
+
+  Verify: the tests fail against an empty stub.
+- [ ] 4.2 Implement `scout_hooks` (D3, D6, D7, D8) and `session_start.py`, with the `startup` matcher in `hooks.json`. Verify: 4.1 passes, and the timing test on a 600 KB synthetic `state.json` stays under 300 ms.
 
 ## 5. JSON validation hook
 
-- [ ] 5.1 Write tests from the state-validation spec: broken JSON under state dir → exit 2 with file:line:col, valid → silent, outside JSON → silent, `..` escape → silent, symlink into the state dir → checked, non-JSON inside → silent. Verify: the tests fail against a stub.
-- [ ] 5.2 Implement `hooks/validate_json.py` (D7) and wire it for `PostToolUse` `Write|Edit`. Verify: 5.1 passes. Under `--plugin-dir`, a deliberate broken write to a scratch state dir (`CLAUDE_CONFIG_DIR` set) is reported back to Claude, which repairs it.
+- [ ] 5.1 Write tests: broken JSON in the state dir → exit 2 with file:line:col; valid → silent; JSON elsewhere → silent; a `..` escape → silent; a symlink into the state dir → checked; non-JSON → silent; FIFO → skipped without blocking. Verify: the tests fail against a stub.
+- [ ] 5.2 Implement `validate_json.py` on `PostToolUse` for the file-editing tools. Verify: 5.1 passes. Under `--plugin-dir` with `SCOUT_STATE_DIR` set to scratch, a deliberately broken write is reported back to Claude and repaired.
 
-## 6. State-commit hook
+## 6. Commit hook
 
-- [ ] 6.1 Write tests from the state-persistence spec, using temp git repos: one commit per change, nothing changed → no commit, user's staged file untouched, ignored file never committed, no repo → silent, state dir inside a scout checkout → skip, each in-progress operation reported before detached HEAD, invalid JSON → skip, held `index.lock` → record and lock untouched, success clears the record, git missing → exit 0, commit message kinds (refresh/suggest/update), two concurrent invocations → one commit. Verify: the tests fail against a stub.
-- [ ] 6.2 Implement `hooks/commit_state.py` per D5/D6 and wire it for `Stop` and `SubagentStop`. Verify: 6.1 passes, and no code path exits non-zero or emits `decision`.
-- [ ] 6.3 Seed faults into a **copy** of `commit_state.py` with the `fault-seeding` skill: drop the explicit pathspec on `commit`, swap the operation and detached-HEAD check order, treat ignored-untracked as eligible, skip the JSON-parse check. Verify: each mutant is caught by exactly the intended test. List survivors in the PR.
+- [ ] 6.1 Write tests with temp repos and synthetic state. Cover:
+  - no repo, or only an enclosing repo → nothing;
+  - a restored clone → commits;
+  - one commit per change, exactly the three files by path, a user-staged file untouched;
+  - gitfile, `commondir`, and each disallowed config key (`core.fsmonitor`, `include.path`, `remote.origin.pushurl`, `url.x.insteadOf`) → refuse and record with the key, and no git process runs (assert via a fake `git` on `PATH` that records calls);
+  - `GIT_DIR` set in the environment → still commits only to the state repo;
+  - a secret pattern in `digest.md` → refuse, recording the pattern name but not the text;
+  - each in-progress operation before a detached HEAD;
+  - invalid JSON for one turn → not recorded, for two → recorded;
+  - `index.lock` → recorded with its action, lock untouched;
+  - success clears the record;
+  - git missing → exit 0;
+  - commit-message kinds;
+  - two concurrent invocations → one commit;
+  - no output ever carries `decision` or `additionalContext`.
+
+  Verify: the tests fail against a stub.
+- [ ] 6.2 Implement `on_stop.py` and the commit module (D4, D5) on `Stop` and `SubagentStop`. Verify: 6.1 passes.
+- [ ] 6.3 Seed faults into a **copy** with the `fault-seeding` skill:
+  - walk parent directories for the repo;
+  - skip the config allowlist;
+  - keep `GIT_DIR`;
+  - drop the pathspec on `commit`;
+  - swap the operation and detached-HEAD order;
+  - skip the secret scan.
+
+  Verify: each mutant is caught by exactly its intended test, and survivors are listed in the PR.
 
 ## 7. Documentation
 
-- [ ] 7.1 Rewrite the repo README: problems and solution kept, two-command install, `/config` settings, Python 3 requirement, the one expected Skill approval, hooks running with full user access, how updates arrive, an upgrade-from-0.1.0 section (remove the hook, allow rules and sandbox rule, the clone, the scripts; the `/scout` → `/scout:*` mapping). Verify: each install command in it runs as written in a scratch config dir.
-- [ ] 7.2 Add `docs/decisions/0000-decision-template.md` and ADRs 0010 (platform facts verified, from task 1), 0020 (plugin layout and marketplace), 0030 (hooks own commits and validation), 0040 (`userConfig` over `profile.json` for scalars). Verify: each names the evidence (command, version, date) behind its claims.
-- [ ] 7.3 Add `docs/diagrams/architecture.md` (install; one session's hook timeline as a sequence diagram; commit flow), a root `CLAUDE.md` (architecture for coding agents, dev loop with `--plugin-dir`, the test command), and `docs/REQUIREMENTS.md` as a pointer to `openspec/specs/`. Verify: the diagrams render in GitHub preview, and none of these files appear under `plugins/scout/`.
-- [ ] 7.4 Update `CHANGELOG.md` under `[Unreleased]` with Added, Changed, Removed and BREAKING notes. Verify: every proposal bullet has a matching entry.
-- [ ] 7.5 Remove repo-root `SKILL.md` and `scripts/`. Verify: `git grep -n "scripts/check-due\|scripts/validate\|copy SKILL.md"` finds only CHANGELOG history.
+- [ ] 7.1 README (repo and plugin). Cover:
+  - install (both forms, in-session so the settings dialog appears) and how to reopen settings;
+  - platforms and `python3`;
+  - what hooks do and that they run with the user's permissions;
+  - "don't add `~/.scout` allow rules";
+  - the one approval if 1.3 is not adopted;
+  - that the marketplace clone holds the whole repo;
+  - that state is not committed until a repo exists at `~/.scout/`;
+  - an upgrade-from-0.1.0 section (remove the hook, allow rules and clone; edit the global CLAUDE.md; move the state; the `/scout` → `/scout:*` mapping).
+
+  Verify: each command runs as written in a scratch config dir.
+- [ ] 7.2 Add ADRs 0000 (template), 0010 (platform facts, from task 1), 0020 (layout and marketplace), 0030 (state in `~/.scout`, exact grants), 0040 (hook commits: the repository rule, the checks, the isolated git), and 0050 (`userConfig` without a manifest default). Verify: each claim names its command, version and date, and no ADR names a personal remote or sandbox rule.
+- [ ] 7.3 Add `docs/diagrams/architecture.md` (generated where possible), a root `CLAUDE.md` (architecture, the `--plugin-dir` dev loop, the test command, and "never install the dev checkout as a marketplace") and `docs/REQUIREMENTS.md` as a pointer to `openspec/specs/`. Verify: the diagrams render on GitHub, and none of these files sit under `plugins/scout/`.
+- [ ] 7.4 Update `CHANGELOG.md` `[Unreleased]` with entries for every proposal bullet, BREAKING marked. Remove repo-root `SKILL.md` and `scripts/`. Verify: `git grep` finds `check-due`, `validate.sh` and `~/.claude/scout` only in CHANGELOG history and the upgrade section.
 
 ## 8. Integration checks
 
-- [ ] 8.1 Fresh install into an empty `CLAUDE_CONFIG_DIR`: marketplace add from the local path, install, start a session. Verify: the three commands are listed, the SessionStart hook ran (debug log), no file outside that config dir changed, and no `CLAUDE.md`/`docs/`/`openspec/`/`tests/` sits in its plugin cache.
-- [ ] 8.2 Commit the brief's `allowed-tools` probe as `tests/probes/allowed_tools_probe.sh`. It is manual and headless and is not in the unit suite. It includes the control skill that must be denied. Verify: on 2.1.339 it reproduces the brief's table, and it aborts if the control case is allowed.
-- [ ] 8.3 Run the plugin-dev `plugin-validator` agent on `plugins/scout`. Verify: its findings are fixed or answered in the PR.
+- [ ] 8.1 Fresh install from the pushed branch's GitHub marketplace into an empty `CLAUDE_CONFIG_DIR`, with `SCOUT_STATE_DIR` set to scratch. Verify:
+  - the three commands are listed;
+  - the setup hint shows once;
+  - `/scout:suggest` onboards and starts a refresh;
+  - no file outside the two directories changed;
+  - the plugin cache holds no `CLAUDE.md`, `docs/`, `openspec/` or `tests/`.
+- [ ] 8.2 Commit the brief's `allowed-tools` probe as `tests/probes/allowed_tools_probe.sh`, a manual run that is not part of the unit suite. It includes the control skill that must be denied and the exact-`Edit` case from 1.2. Verify: it reproduces the recorded results on 2.1.339, and it aborts if the control case is allowed.
+- [ ] 8.3 Run the plugin-dev `plugin-validator` agent. Verify: its findings are fixed or answered in the PR.
 
 ## 9. Migrate the maintainer's install (each settings edit shown and approved first)
 
-- [ ] 9.1 Install from the local marketplace and set the cadence to 3 in `/config`. Verify: the next SessionStart context reports cap 3 from the plugin setting, not from `profile.json`.
-- [ ] 9.2 Remove the old SessionStart entry and the scout allow rules from `~/.claude/settings.json`. Ask about the `WebFetch`/`WebSearch` rules and the sandbox write rule, which the backup hooks may share. Verify: the leftover-hook warning stops, and a turn that changes state still commits in `~/.claude`.
-- [ ] 9.3 Retire `~/.claude/skills/scout` (only if `git status` is clean) and remove the tracked `scout/check-due.sh` and `scout/validate.sh` from the config repo in a commit there. Verify: `/scout` no longer resolves, and `git -C ~/.claude ls-files scout` lists only the three state files and `profile.json.bak`.
+- [ ] 9.1 Remove the 0.1.0 pieces: the settings hook entry and the scout allow rules (`validate.sh` ×2, `Read`/`Edit(~/.claude/scout/**)`). Ask about the source `WebFetch` and `WebSearch` rules. Remove the clone if clean, and rewrite the global CLAUDE.md Scout section. Verify: the next session shows no leftover warning, and `/scout` does not resolve.
+- [ ] 9.2 Move the state to `~/.scout/`, validate it, and remove `scout/` from the config repository in a commit there. Verify: the three files parse in `~/.scout/`, and `git -C ~/.claude ls-files scout` is empty.
+- [ ] 9.3 Install from the GitHub marketplace in-session and set the cadence to 3. Verify: the SessionStart context reports cap 3 from the plugin setting, and the mismatch notice does not appear.
 
 ## Workflow follow-up
 
-- Run the three review agents (security, core assumptions, user experience) on the implementation, plus `/code-review`, before merge (see the brief's Reviews section).
-- Archive the change after merge, then propose a retro.
+- Three review agents (security, core assumptions, user experience) plus `/code-review` before merge.
+- Archive after merge, then propose a retro.

@@ -2,73 +2,65 @@
 
 ## Context
 
-Builds on `plugin-packaging`, whose shared hook package provides state paths, safe JSON loading and
-an atomic hook record. Its SessionStart hook and its `Stop`/`SubagentStop` wiring also come from there.
-The refresh runs forked (`context: fork`), so it ends with a `SubagentStop`. If the fork falls back to
-the main thread, it ends with a `Stop`. `state.json.items[*].status` takes the values `new`,
-`watching`, `shortlisted`, `suggested`, `adopted`, `declined`, `snoozed`, `demoted` and `rejected`
-(policy). Every run appends to `state.json.run_log` as `{date, summary}`.
+Builds on `plugin-packaging`:
+- the single sequential `on_stop.py` on `Stop`/`SubagentStop` (D4), because hooks on one event run in
+  parallel;
+- the hook record (D6);
+- the session-start renderer with grammar and budget (D7).
+
+The refresh runs in the `scout:refresher` fork. `SubagentStop` input carries `agent_type` (verified in
+the docs; plugin-packaging task 1.4 confirms it live). Item statuses: `new`, `watching`, `shortlisted`,
+`suggested`, `adopted`, `declined`, `snoozed`, `demoted` and `rejected`.
 
 ## Goals / Non-Goals
 
-**Goals:** a TL;DR the model cannot get wrong; one line; seen even if the session that ran the refresh
-is gone.
+**Goals:** a TL;DR the model cannot get wrong, in one line, seen even after the session closes, without
+any hook writing scout state.
 
-**Non-Goals:** reporting source health. That is `source-check`, whose failures have their own yellow
-lines. Rewording the model's `run_log.summary`, which stays as the detailed record.
+**Non-Goals:** source health (`source-check`) and backfill reporting (`gap-backfill`), which add their
+own clauses later. Rewording the model's `run_log.summary`.
 
 ## Decisions
 
-### D1. A separate hook script, `announce_run.py`, on `Stop` and `SubagentStop`
-It runs before `commit_state.py` in `hooks.json`, so the commit includes the `tldr` it writes. The
-alternatives were folding it into `commit_state.py`, or relying on the model to relay the line.
-Folding was rejected because announcing must work without any git repo. Relaying was rejected because
-it is the unreliable path the brief moved away from.
+### D1. An announce step inside `on_stop.py`, before the commit
+It runs under the same `flock`, so the commit and the announcement see the same state. It is not a
+separate hook entry: the platform would run that in parallel with the commit.
 
 ### D2. Snapshot in the hook record
-The record keeps `snapshot = {run_count, items: {id: status}, sightings: <total>}`. On each invocation
-the hook compares `len(run_log)` with `snapshot.run_count`. Equal means no new run: return at once,
-which is the common path and cheap. Larger means a new run: compute the diff, build the line, write
-`tldr` onto the newest `run_log` entry, save the new snapshot and record `pending_replay`.
+`snapshot = {run_count, items: {id: [status, review_hash]}, sightings}`, where `review_hash` hashes
+`scores` and `negative_signals`. If `len(run_log)` equals `run_count`, return at once (the common path).
+If it is larger, diff against the snapshot:
 
-Categories come from status transitions:
-- `new`: an id not in the snapshot.
-- `promoted`: a move into `shortlisted`.
-- `demoted/rejected`: a move into `demoted` or `rejected`.
-- `re-reviewed`: an item whose `negative_signals`/`scores` changed without a status change. This needs
-  a per-item hash of those fields, kept in the snapshot.
+| Category | Rule |
+|---|---|
+| new | id not in the snapshot |
+| promoted | moved into `shortlisted` |
+| demoted/rejected | moved into `demoted` or `rejected` |
+| re-reviewed | `review_hash` changed with no status change |
 
-User-reaction transitions (`suggested`, `adopted`, `declined`, `snoozed`) happen in `suggest`, not in a
-refresh, and are excluded.
+User-reaction transitions (`suggested`, `adopted`, `declined`, `snoozed`) are excluded. The announce
+step then builds the line from display names passed through `strip_controls()`, appends it to the
+record's `tldrs` (keeping the last three), sets `pending_replay`, and saves the snapshot.
 
-**Writing `tldr` into `state.json` from a hook** races with the model writing `state.json`. Mitigation:
-read, modify and rename atomically, and only when the file parses. If it does not parse, skip the
-write-back, still show the line, and leave `pending_replay`. This is the one place a hook writes model
-state. The alternative was keeping the TL;DR only in the hook record, but `/scout:status` shows the
-TL;DR history, and the record is deleted on uninstall.
+If `state.json` does not parse, it skips. The commit hook and the session-start warning already cover
+that state.
 
-### D3. Detecting "refresh ended without a run"
-For `SubagentStop`, the hook reads the agent identity from stdin (field name verified in
-plugin-packaging task 1.3). If it is scout's refresh agent and `run_log` did not grow, the hook emits
-the yellow warning. A main-thread `Stop` cannot be told apart from an ordinary turn, so this warning is
-only given for the forked path. That limit is stated in the README.
+### D3. "Ended without a run"
+On `SubagentStop` with `agent_type == "scout:refresher"`, if `run_log` did not grow, show the warning.
+Other agents, including internal ones with an empty `agent_type`, are ignored.
 
 ### D4. Rendering
-TL;DR: `\033[2;36m` (dim cyan) … `\033[0m`, through `systemMessage`. Warnings keep `\033[33m`. The
-same caveat as 0.1.0 applies: if a literal `[2;36m` ever shows, the codes are escaped and must come
-out. The text carries meaning without the colour (spec).
-
-### D5. Replay
-The SessionStart hook shows `pending_replay` (date and line) once, then clears it. If more runs
-happened, it adds the count. Ordering among SessionStart lines: warnings first, the TL;DR last.
+TL;DR in cyan (`36`, not dim: the UX review found dim cyan nearly invisible on light themes). Warnings
+in yellow. Live lines go out through `systemMessage` at that turn end. Replays go through the
+session-start renderer at the lowest rank, so a busy morning may push the replay into "N more", which is
+acceptable.
 
 ## Risks / Trade-offs
 
-- [Two sessions both see a new run] → the hook record's `flock` (from plugin-packaging D5) makes the
-  first one announce. The second sees `run_count` equal and stays silent. The line therefore appears
-  in the session where the subagent stopped, which is the one that ran it.
-- [Model edits `state.json` between the hook's read and rename] → the rename overwrites that edit. The
-  window is small because the hook runs at stop time, but it is real. The test suite covers the
-  "unparseable → skip" path. The overwrite window is accepted and documented in the ADR.
-- [First run after upgrading from 0.1.0 has no snapshot] → the "first run since install" line is
-  wrong for an old user. The wording says "first run scout can compare from", which holds in both cases.
+- **Two sessions see the new run.** The `flock` makes the first announce, and the second sees
+  `run_count` equal. The live line appears in the session whose stop event fired first, normally the
+  one that ran the refresh.
+- **Uninstall deletes the TL;DR history.** Accepted: `run_log.summary` in `state.json` remains the
+  durable record.
+- **A main-thread refresh**, if the fork fell back to the main thread, gets its line on `Stop`, but the
+  no-run warning needs the agent type, so it is skipped there. The README says so.
