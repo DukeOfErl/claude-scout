@@ -49,8 +49,8 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 5. JSON validation hook
 
-- [ ] 5.1 Write tests: broken JSON in the state dir → exit 2 with file:line:col; valid → silent; JSON elsewhere → silent; a `..` escape → silent; a symlink into the state dir → checked; non-JSON → silent; FIFO → skipped without blocking. Verify: the tests fail against a stub.
-- [ ] 5.2 Implement `validate_json.py` on `PostToolUse` for the file-editing tools. Verify: 5.1 passes. Under `--plugin-dir` with `SCOUT_STATE_DIR` set to scratch, a deliberately broken write is reported back to Claude and repaired.
+- [x] 5.1 Write tests: broken JSON in the state dir → exit 2 with file:line:col; valid → silent; JSON elsewhere → silent; a `..` escape → silent; a symlink into the state dir → checked; non-JSON → silent; FIFO → skipped without blocking. Verify: the tests fail against a stub.
+- [x] 5.2 Implement `validate_json.py` on `PostToolUse` for the file-editing tools. Verify: 5.1 passes. Under `--plugin-dir` with `SCOUT_STATE_DIR` set to scratch, a deliberately broken write is reported back to Claude and repaired.
 
 ## 6. Commit hook
 
