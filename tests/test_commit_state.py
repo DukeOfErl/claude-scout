@@ -223,20 +223,34 @@ class RepositoryChecks(Base):
 
 class IsolatedGit(Base):
     def test_inherited_git_dir_is_ignored(self):
+        """Inherited GIT_* variables must not steer scout's git (spec: Git runs without repository-supplied
+        programs; scenario Inherited GIT_DIR). GIT_INDEX_FILE is the realistic case: git sets it while it
+        runs hooks, so `claude -p` started from a project's pre-commit hook inherits the project's index."""
         self.baseline()
         project = os.path.join(self.tmp, "project")
         self.init_repo(project)
         self.write("file.txt", "p", base=project)
         git(project, "add", "file.txt")
         git(project, "commit", "-q", "-m", "p")
+        index = os.path.join(project, ".git", "index")
+        with open(index, "rb") as handle:
+            index_before = handle.read()
         self.env["GIT_DIR"] = os.path.join(project, ".git")
         self.env["GIT_WORK_TREE"] = project
+        self.env["GIT_INDEX_FILE"] = index
         self.write("state.json", {"items": [{"id": "g"}]})
         self.stop()
         self.assertEqual(self.commits(), 2)
+        self.assertEqual(self.last_files(), ["state.json"])
         self.assertEqual(int(git(project, "rev-list", "--count", "HEAD").strip()), 1)
+        with open(index, "rb") as handle:
+            self.assertEqual(handle.read(), index_before, "the project's index was written")
 
     def test_repository_hooks_do_not_run(self):
+        """No repository hook runs on a scout commit. Two mechanisms stop it: the empty core.hooksPath and
+        --no-verify. Fault seeding (task 6.3) showed that removing --no-verify alone changes nothing,
+        because the empty hooksPath already covers every hook; it is kept deliberately as a second lock.
+        Removing the hooksPath alone is caught by test_every_git_call_disables_fsmonitor_and_hooks."""
         self.baseline()
         marker = os.path.join(self.tmp, "hook-ran")
         hook = os.path.join(self.state, ".git", "hooks", "pre-commit")

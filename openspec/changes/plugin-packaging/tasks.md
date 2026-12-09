@@ -72,7 +72,7 @@ Every platform check records the date, `claude --version` and the command or doc
 
   Verify: the tests fail against a stub.
 - [x] 6.2 Implement `on_stop.py` and the commit module (D4, D5) on `Stop` and `SubagentStop`. Verify: 6.1 passes.
-- [ ] 6.3 Seed faults into a **copy** with the `fault-seeding` skill:
+- [x] 6.3 Seed faults into a **copy** with the `fault-seeding` skill:
   - walk parent directories for the repo;
   - skip the config allowlist;
   - keep `GIT_DIR`;
