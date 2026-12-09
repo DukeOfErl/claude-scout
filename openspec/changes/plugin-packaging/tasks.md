@@ -29,7 +29,7 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 4. SessionStart hook (port of `check-due.sh`, reviewed as new code)
 
-- [ ] 4.1 Write tests first, from the session-start-notice spec and not from `check-due.sh` output, on synthetic state dirs. Cover:
+- [x] 4.1 Write tests first, from the session-start-notice spec and not from `check-due.sh` output, on synthetic state dirs. Cover:
   - startup only;
   - the grammar, with colour stripped;
   - control characters stripped;
@@ -45,7 +45,7 @@ Every platform check records the date, `claude --version` and the command or doc
   - settings precedence, including the mismatch notice and `"weekly"`.
 
   Verify: the tests fail against an empty stub.
-- [ ] 4.2 Implement `scout_hooks` (D3, D6, D7, D8) and `session_start.py`, with the `startup` matcher in `hooks.json`. Verify: 4.1 passes, and the timing test on a 600 KB synthetic `state.json` stays under 300 ms.
+- [x] 4.2 Implement `scout_hooks` (D3, D6, D7, D8) and `session_start.py`, with the `startup` matcher in `hooks.json`. Verify: 4.1 passes, and the timing test on a 600 KB synthetic `state.json` stays under 300 ms.
 
 ## 5. JSON validation hook
 
