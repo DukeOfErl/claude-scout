@@ -1,9 +1,73 @@
 #!/usr/bin/env python3
-"""Print scout's shared policy. Each command inlines it at invocation (design D9), because a Read of the
-plugin directory would need approval."""
+"""Print scout's policy for one command, then the session facts.
+
+Each command inlines this at invocation (design D9), because a Read of the plugin directory would need
+approval. Given a command name (suggest, refresh or status), it prints every shared section of policy.md
+plus that command's own section, and leaves out the other commands' sections. Without a known name it
+prints the whole policy. The session facts (state directory, current project and its summary hash) come
+last. A forked refresh never sees the session-start context, so it needs them here. They are found by
+reading files, never by running git.
+"""
 import os
 import sys
 
-POLICY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "policy.md")
-with open(POLICY, encoding="utf-8") as handle:
-    sys.stdout.write(handle.read())
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "hooks"))
+
+from scout_hooks.paths import paths as resolve_paths  # noqa: E402
+from scout_hooks.project import resolve_project, summary_hash  # noqa: E402
+
+COMMANDS = ("suggest", "refresh", "status")
+
+
+def sections(text):
+    """Split into (heading line or '', body) chunks at level-2 headings."""
+    chunks, heading, lines = [], "", []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            chunks.append((heading, "".join(lines)))
+            heading, lines = line, [line]
+        else:
+            lines.append(line)
+    chunks.append((heading, "".join(lines)))
+    return chunks
+
+
+def for_command(text, command):
+    if command not in COMMANDS:
+        return text
+    keep = []
+    for heading, body in sections(text):
+        if heading.startswith("## `/scout:") and not heading.startswith(f"## `/scout:{command}`"):
+            continue
+        keep.append(body)
+    return "".join(keep)
+
+
+def facts():
+    p = resolve_paths(os.environ)
+    lines = ["", "## Session facts", ""]
+    note = "" if p.state_dir == p.default_state_dir else " (not the default ~/.scout: expect permission prompts)"
+    lines.append(f"- State directory: {p.state_dir}{note}")
+    project = resolve_project(os.getcwd())
+    if project:
+        source, digest = summary_hash(project)
+        if digest:
+            lines.append(f"- Scout: project {project}; summary source {source}, summary hash {digest}.")
+        else:
+            lines.append(f"- Scout: project {project}; no CLAUDE.md or README.md to summarise.")
+    else:
+        lines.append("- No git project in the working directory.")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    with open(os.path.join(ROOT, "policy.md"), encoding="utf-8") as handle:
+        text = handle.read()
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    sys.stdout.write(for_command(text, command))
+    sys.stdout.write(facts())
+
+
+if __name__ == "__main__":
+    main()

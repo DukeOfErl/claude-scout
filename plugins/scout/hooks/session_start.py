@@ -70,7 +70,7 @@ def _announce_new_options(p, record):
         description = option.get("description", "")
         pending.append({"key": f"option:{key}", "rank": RANK_OPTION, "daily": False,
                         "text": f"Scout: new setting \"{title}\": {description} "
-                                "Change it in the plugin's settings dialog (/plugin)."})
+                                "Change it in the plugin settings (/config)."})
         record["announced"].append(key)
 
 
@@ -148,8 +148,7 @@ def build(payload, env, today):
                                f"is not a positive whole number; using the fallback of {min_days.value}.")
             if min_days.source == "profile":
                 notices.append(Notice("setting-migrate", RANK_INFO, text=(
-                    f"Scout: set \"Days between suggestions\" to {min_days.value} in the plugin's settings "
-                    f"(/plugin); until then scout uses {min_days.value} from profile.json.")))
+                    f"Scout: set \"Days between suggestions\" to {min_days.value} in the plugin settings (/config); until then scout uses {min_days.value} from profile.json.")))
             elif min_days.mismatch:
                 notices.append(Notice("setting-mismatch", RANK_INFO, text=(
                     f"Scout: your \"Days between suggestions\" setting ({min_days.setting}) and profile.json "

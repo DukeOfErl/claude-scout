@@ -1,40 +1,51 @@
 ---
 name: suggest
-description: Suggest one traction-gated, reviewed GenAI tool or concept that fits the current project and the user's learning goals, or say honestly that nothing clears the bar. The first run sets scout up. Use when the user asks for a scout suggestion, or when the session context says a scout suggestion is due and the moment is a stage match or a lull.
+description: Suggest one traction-gated, reviewed GenAI tool or concept that fits the current project and the user's learning goals, or say honestly that nothing clears the bar. Use when the user asks for a scout suggestion or asks to set scout up, or when the session context says a scout suggestion is due and the moment is a stage match or a lull. Not mid-debug, mid-change, or while the user is heads-down.
 allowed-tools:
-  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy")
+  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" suggest)
   - Read(~/.scout/**)
   - Read(~/.cache/scout/**)
   - Edit(~/.scout/state.json)
   - Edit(~/.scout/profile.json)
 ---
 
-!`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy"`
+!`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" suggest`
 
 ---
 
 You are running `/scout:suggest` under the policy above. The "Days between suggestions" setting is
-`${user_config.min_days_between_suggestions}`; an empty value, or this placeholder left unreplaced,
+`${user_config.min_days_between_suggestions}`. An empty value, or this placeholder left unreplaced,
 means unset.
 
+0. **Timing.** If the user did not ask for this, check the policy's Timing rules first. If this is not
+   a stage match or a lull, stop without saying anything about scout.
 1. **Not set up yet.** If `~/.scout/profile.json` does not exist, run onboarding here (policy: First
    run). It ends by starting `/scout:refresh`. Then stop: there is nothing to suggest yet.
-2. **Choose in a fork.** Otherwise, use the Agent tool with `subagent_type: "scout:reader"`. Give it,
-   in its prompt:
-   - the policy's sections on eligibility, cap, selection, the card template and Recording;
-   - the effective minimum days (policy: Settings);
-   - whether this run is prompted (the user typed the command or asked) or unprompted;
-   - the project line from the session context.
+2. **Choose in a fork.** Otherwise, use the Agent tool with `subagent_type: "scout:reader"`. Copy into
+   its prompt, verbatim and not summarised:
+   - the policy's Settings section and its `/scout:suggest` section;
+   - the setting's value as given above.
 
-   Ask it to read `~/.scout/state.json`, `~/.scout/digest.md`, `~/.scout/profile.json` and
-   `~/.cache/scout/record-view.json`, choose at most one item, record the suggestion in `state.json`,
-   and return only one of two things:
+   Add:
+   - whether this run is prompted (the user typed the command or asked) or unprompted;
+   - the project line from the Session facts;
+   - one sentence on the task in front of the user, and whether this moment is a stage match or a lull.
+
+   Ask it to read `~/.scout/state.json`, `~/.scout/digest.md` and `~/.scout/profile.json`, apply the
+   Settings cleanup, choose at most one item, and record the suggestion (policy: Recording). It returns
+   only one of two things:
    - the item id, the finished card, the considerations and the traction evidence;
    - when nothing qualifies, the closest candidates and what would promote each.
 
    Do not read `state.json` or `digest.md` yourself.
-3. **Present** the result in the policy's mandatory format. When the user reacts, use `scout:reader`
-   again to record the reaction, and fix the profile if the reaction says the project description is
-   wrong.
-4. **Profile maintenance** (policy) applies in passing. If the record view shows unpushed commits, you
-   may ask the push question once (policy: Persistence).
+3. **Present** the result in the policy's mandatory format.
+4. **Record the reaction.** When the user reacts, use `scout:reader` again. Give it:
+   - the item id;
+   - today's date and the suggestion's date;
+   - the reaction (adopted, declined, snoozed until a date, or still pending);
+   - the policy's Recording paragraph, verbatim.
+
+   If the reaction says the project description is wrong, ask the reader to fix that profile entry too.
+5. **In passing.** Profile maintenance (policy) applies, including the once-only new-project question.
+   Read `~/.cache/scout/record-view.json` yourself. If it shows unpushed commits (`ahead` > 0), you may
+   ask the push question once (policy: Persistence).
