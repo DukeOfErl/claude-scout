@@ -132,9 +132,9 @@ list, the first day an item was eligible, and option names already announced. It
 alone: commit consent is the repository's existence (D5.1). If `CLAUDE_PLUGIN_DATA` is missing, hooks
 that need the record do nothing and say so once. There is no fallback into the state directory.
 
-**How `status` reads the record.** The `reader` fork needs a `Read` grant on the plugin data path.
-Whether `allowed-tools` accepts `${CLAUDE_PLUGIN_DATA}` is checked in task 1.1. If it does not, hooks
-mirror a read-only view of the record to `~/.cache/scout/record-view.json`. That fixed path sits
+**How `status` reads the record.** The docs substitute `${CLAUDE_PLUGIN_DATA}` only in Bash rules of
+`allowed-tools`, not in `Read` rules (ADR 0010). So hooks mirror a read-only view of the record to
+`~/.cache/scout/record-view.json`. That fixed path sits
 outside the protected directory, and the plugin grants `Read(~/.cache/scout/**)` on it. Hooks write
 there with the same `mkstemp`/no-follow rules. Later packages put the feed cache in the same
 directory.
@@ -168,13 +168,15 @@ says to drop the profile key only when it equals the setting. New options are an
   exists, it builds the card through the `reader` agent (fork), which reads state and digest and
   returns `{item_id, card}`. The main thread prints the card and asks for the reaction, and the policy
   updates `state.json` and `suggestion_log`.
-- `refresh` uses `context: fork` with the `refresher` agent and `background: true`. Without a profile it
+- `refresh` uses `context: fork` with `agent: scout:refresher` and `background: true`. The agent name
+  must carry the plugin namespace: a bare `refresher` silently runs as `general-purpose` (ADR 0010). Without a profile it
   stops at once.
 - `status` uses the `reader` fork for the report. The main thread asks the push question if one is due.
 
-**Model-invoked commands**: task 1.3 probes a plugin `PreToolUse` hook on `Skill` that returns `allow`
-only when `tool_input.skill` is exactly `scout:refresh` or `scout:suggest`. It is adopted if it works.
-Otherwise there is one approval per invocation. Either way, the policy says to announce in one sentence
+**Model-invoked commands**: a plugin `PreToolUse` hook on `Skill` returns `allow` only when
+`tool_input.skill` is exactly `scout:refresh` or `scout:suggest`. The probe in ADR 0010 showed it works,
+and that a sibling skill it does not name is still denied. A model-invoked skill with `allowed-tools`
+otherwise needs approval each time. Either way, the policy says to announce in one sentence
 and not to retry after a refusal.
 
 ### D10. Versions and the maintainer's install
