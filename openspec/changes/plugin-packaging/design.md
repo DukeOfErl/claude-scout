@@ -112,8 +112,8 @@ detached push after it. It never exits non-zero, and never emits `decision` or `
 6. **Secret scan**: PEM private-key headers and common token shapes (GitHub `gh[pousr]_`, `github_pat_`,
    AWS `AKIA…`, Slack `xox[baprs]-`, OpenAI and Anthropic `sk-…` and `sk-ant-…`, generic
    `-----BEGIN … PRIVATE KEY-----`). A match means refuse, recording the file and pattern name but never
-   the text. Precision is preferred: a false refusal costs a warning, a missed secret costs a published
-   key. The warning direction is the cheap one.
+   the text. The patterns lean broad: a false refusal costs a warning, a missed secret costs a
+   published key, so the warning is the cheap direction of error.
 7. `add -- <files>`, then `commit -m "scout: <kind> <date> — <line>" -- <files>`. The kind and line come
    from comparing `state.json` with `HEAD:state.json`: a new `run_log` entry makes it `refresh`, a new
    `suggestion_log` entry makes it `suggest`, otherwise `update`.

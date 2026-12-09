@@ -54,7 +54,7 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 6. Commit hook
 
-- [ ] 6.1 Write tests with temp repos and synthetic state. Cover:
+- [x] 6.1 Write tests with temp repos and synthetic state. Cover:
   - no repo, or only an enclosing repo → nothing;
   - a restored clone → commits;
   - one commit per change, exactly the three files by path, a user-staged file untouched;
@@ -71,7 +71,7 @@ Every platform check records the date, `claude --version` and the command or doc
   - no output ever carries `decision` or `additionalContext`.
 
   Verify: the tests fail against a stub.
-- [ ] 6.2 Implement `on_stop.py` and the commit module (D4, D5) on `Stop` and `SubagentStop`. Verify: 6.1 passes.
+- [x] 6.2 Implement `on_stop.py` and the commit module (D4, D5) on `Stop` and `SubagentStop`. Verify: 6.1 passes.
 - [ ] 6.3 Seed faults into a **copy** with the `fault-seeding` skill:
   - walk parent directories for the repo;
   - skip the config allowlist;
