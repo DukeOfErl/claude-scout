@@ -72,6 +72,8 @@ A probe skill with `context: fork`, `agent: probe:refresher` and `background: tr
   `SessionStart`.
 - In print mode (`-p`), the same fork can end with the session before finishing. An independent re-run
   in another session saw that. Headless tests of background forks are therefore not conclusive.
+- A SessionStart `systemMessage` wrapped in `\033[33m…\033[0m` showed in yellow in the terminal, as the
+  0.1.0 silence warning, so ANSI colour in `systemMessage` renders there.
 - `--setting-sources project` does not keep claude.ai connectors out of a session. Isolation tests
   should not assume it does.
 
