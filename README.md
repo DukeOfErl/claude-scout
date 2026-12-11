@@ -57,10 +57,13 @@ Requires Claude Code 2.1.340 or later (the version tested), and `python3` on `PA
 Inside a Claude Code session:
 
 ```
-/plugin install scout --marketplace DukeOfErl/claude-scout
+/plugin marketplace add DukeOfErl/claude-scout
+/plugin install scout@claude-scout
 ```
 
-or in two steps: `/plugin marketplace add DukeOfErl/claude-scout`, then `/plugin install scout@claude-scout`. Install from inside a session, so the settings dialog appears. Your settings file needs no edits.
+From a shell, `claude plugin install scout --marketplace DukeOfErl/claude-scout` does both in one step. Installing inside a session shows the settings dialog. Your settings file needs no edits.
+
+On macOS, `python3` must be a real interpreter (from the Command Line Tools, Homebrew or python.org). Without one, the system's `python3` stub opens an install dialog whenever a hook runs.
 
 **Then run `/scout:suggest`.** The first run asks two questions: your learning goals, and whether to keep the default sources. It then starts the first refresh. Standard tools can be suggested after that first refresh; emerging ones need sightings at least 14 days apart.
 

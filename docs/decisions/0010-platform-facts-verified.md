@@ -54,9 +54,12 @@ settings excluded. The probe plugin is kept out of the repo. Its skills and hook
 | `context: fork` with `agent: refresher` (bare). | It silently ran as `general-purpose`, so the agent must be namespaced. |
 | A skill `Read`s `${CLAUDE_PLUGIN_ROOT}/policy.md` with no `Read` grant, or with `Read(${CLAUDE_PLUGIN_ROOT}/**)`. | **Denied both times**: the variable is not substituted in `Read` rules, and reads outside the working directory need approval. |
 | Skill injection `` !`cat "${CLAUDE_PLUGIN_ROOT}/policy.md"` `` with a matching Bash allow rule. | **Blocked**: `cat` of a file outside the working directory is refused, whatever the rule says. |
-| Skill injection `` !`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy"` `` with `allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy")`, from a plugin path containing a space. | **Allowed**, and the policy text is inlined. The control without the rule needs approval. |
+| Skill injection `` !`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy"` `` with `allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy")`, from a plugin path containing a space. | **Allowed**, and the policy text is inlined. The control without the rule needs approval. |
 | A user-typed skill with `allowed-tools: Edit(~/.scout-probe/state.json)` spawns an agent through the Agent tool, and the agent writes that file. | **Allowed** with no prompt: the skill's grants carry into the agent it spawns. |
+| A skill grant used on a **later turn** of the same session (`claude -p --resume`): turn 1 invokes a skill with `Edit(~/.scout-probe/state.json)`, turn 2 asks for that write. | **Denied**: grants last only for the turn that invoked the skill. So scout records a later reaction by invoking `/scout:suggest record …` again. |
 | SessionStart / Stop / PreToolUse / SubagentStop stdin and env. | As documented: `source: startup` on start; `tool_input.skill` on PreToolUse(Skill); the three `CLAUDE_*` variables in env. |
+
+**Re-run on 2026-12-11 against 2.1.345** with `tests/probes/allowed_tools_probe.py`: all 11 probe cases match the table above.
 
 **Not yet verified**, because it needs an interactive session: whether a `background: true` fork lets
 the user keep typing in the foreground, and whether a `systemMessage` from a `SubagentStop` hook is shown

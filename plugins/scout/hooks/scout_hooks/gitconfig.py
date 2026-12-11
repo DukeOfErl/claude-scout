@@ -13,7 +13,8 @@ ALLOWED = {
     ("core", None): {"repositoryformatversion", "filemode", "bare", "logallrefupdates",
                      "ignorecase", "precomposeunicode", "symlinks"},
     ("remote", "origin"): {"url", "fetch"},
-    ("branch", "*"): {"remote", "merge"},
+    ("branch", "*"): {"remote", "merge", "vscode-merge-base"},  # VS Code writes the last one
+    ("pull", None): {"rebase"},
     ("user", None): {"name", "email"},
     ("extensions", None): {"objectformat"},
 }

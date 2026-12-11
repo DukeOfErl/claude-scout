@@ -8,7 +8,12 @@
   "homepage": "https://github.com/DukeOfErl/claude-scout",
   "repository": "https://github.com/DukeOfErl/claude-scout",
   "license": "MIT",
-  "keywords": ["genai", "digest", "suggestions", "learning"],
+  "keywords": [
+    "genai",
+    "digest",
+    "suggestions",
+    "learning"
+  ],
   "userConfig": {
     "min_days_between_suggestions": {
       "type": "number",
@@ -16,5 +21,13 @@
       "description": "At least this many days between unprompted suggestions. Leave empty for 7.",
       "min": 1
     }
+  },
+  "network": {
+    "hosts": [
+      "genaipm.com",
+      "latent.space",
+      "tldr.tech",
+      "huggingface.co"
+    ]
   }
 }

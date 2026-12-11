@@ -10,13 +10,17 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from scout_hooks import safeio  # noqa: E402
-from scout_hooks.paths import paths as resolve_paths  # noqa: E402
-from scout_hooks.project import resolve_project, summary_hash  # noqa: E402
-from scout_hooks.record import Record  # noqa: E402
-from scout_hooks.render import (RANK_INFO, RANK_LEFTOVER, RANK_OPTION, RANK_PERSISTENCE,  # noqa: E402
-                                RANK_SILENCE, Notice, render)
-from scout_hooks.settings import effective_min_days  # noqa: E402
+try:
+    from scout_hooks import safeio
+    from scout_hooks.paths import paths as resolve_paths
+    from scout_hooks.project import resolve_project, summary_hash
+    from scout_hooks.record import Record
+    from scout_hooks.render import (RANK_INFO, RANK_LEFTOVER, RANK_OPTION, RANK_PERSISTENCE, RANK_SILENCE,
+                                    Notice, render)
+    from scout_hooks.settings import effective_min_days
+    UNAVAILABLE = None
+except ImportError as exc:  # e.g. no fcntl on native Windows: stay quiet rather than fail every session
+    UNAVAILABLE = exc
 
 ACTIVE_DAYS_KEPT = 180
 SILENCE_FLOOR = 7
@@ -123,7 +127,8 @@ def build(payload, env, today):
         if found:
             notices.append(Notice("leftover", RANK_LEFTOVER, text=(
                 "Scout warning: 0.1.0 leftovers still active: " + "; ".join(found)
-                + ". Remove them as described under \"Upgrading from 0.1.0\" in the README.")))
+                + ". Remove them: see the README section \"Upgrading from 0.1.0\" at "
+                "https://github.com/DukeOfErl/claude-scout#upgrading-from-010")))
 
         if p.state_dir != p.default_state_dir:
             context.append(f"Scout: the state directory is {p.state_dir}, not the default ~/.scout.")
@@ -203,6 +208,8 @@ def build(payload, env, today):
 
 
 def main():
+    if UNAVAILABLE is not None:
+        return 0
     try:
         payload = json.loads(sys.stdin.read() or "{}")
         output = build(payload, os.environ, datetime.date.today())

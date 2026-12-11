@@ -6,7 +6,8 @@ and suggests one high-value item at the right moment, matched to your projects a
 Install, inside a Claude Code session:
 
 ```
-/plugin install scout --marketplace DukeOfErl/claude-scout
+/plugin marketplace add DukeOfErl/claude-scout
+/plugin install scout@claude-scout
 ```
 
 - `/scout:suggest`: one suggestion now, or an honest "nothing clears the bar". The first run sets scout up.

@@ -49,11 +49,11 @@ class EntryPoint(unittest.TestCase):
 
 
 class ShowPolicy(unittest.TestCase):
-    """bin/show-policy prints the shared policy plus one command's section, then the session facts a fork
+    """scripts/show-policy prints the shared policy plus one command's section, then the session facts a fork
     would otherwise miss (skill review findings 3 and 12)."""
 
     def show(self, *args, cwd=None, env=None):
-        return subprocess.run([sys.executable, os.path.join(PLUGIN, "bin", "show-policy"), *args],
+        return subprocess.run([sys.executable, os.path.join(PLUGIN, "scripts", "show-policy"), *args],
                               capture_output=True, text=True, timeout=10, cwd=cwd,
                               env={**os.environ, **(env or {})}).stdout
 

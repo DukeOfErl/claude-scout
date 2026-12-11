@@ -108,7 +108,7 @@ Every platform check records the date, `claude --version` and the command or doc
   - no file outside the two directories changed;
   - the plugin cache holds no `CLAUDE.md`, `docs/`, `openspec/` or `tests/`.
 - [x] 8.2 Commit the brief's `allowed-tools` probe as `tests/probes/allowed_tools_probe.sh`, a manual run that is not part of the unit suite. It includes the control skill that must be denied and the exact-`Edit` case from 1.2. Verify: it reproduces the recorded results on 2.1.339, and it aborts if the control case is allowed.
-- [ ] 8.3 Run the plugin-dev `plugin-validator` agent. Verify: its findings are fixed or answered in the PR.
+- [x] 8.3 Run the plugin-dev `plugin-validator` agent. Verify: its findings are fixed or answered in the PR.
 
 ## 9. Migrate the maintainer's install (each settings edit shown and approved first)
 

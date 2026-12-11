@@ -11,10 +11,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from scout_hooks import commit  # noqa: E402
-from scout_hooks.paths import paths as resolve_paths  # noqa: E402
-from scout_hooks.record import Record  # noqa: E402
-from scout_hooks.render import YELLOW, RESET, strip_controls  # noqa: E402
+try:
+    from scout_hooks import commit
+    from scout_hooks.paths import paths as resolve_paths
+    from scout_hooks.record import Record
+    from scout_hooks.render import YELLOW, RESET, strip_controls
+    UNAVAILABLE = None
+except ImportError as exc:  # e.g. no fcntl on native Windows: stay quiet rather than fail every turn
+    UNAVAILABLE = exc
 
 LOCK_WAIT = 15
 
@@ -33,20 +37,26 @@ def handle(payload, env, today):
         message = None
         if outcome.kind == "committed":
             record.pop("persist_failure", None)
+            record.pop("persist_told", None)
             if outcome.commit:
                 record["last_commit"] = outcome.commit
         elif outcome.kind == "refused":
             previous = record.get("persist_failure") or {}
             since = previous.get("since") or today.isoformat()
             record["persist_failure"] = {"since": since, "reason": outcome.reason, "action": outcome.action}
-            if previous.get("reason") != outcome.reason:
+            if record.get("persist_told") != outcome.reason:
                 message = (f"{YELLOW}" + strip_controls(f"Scout warning: state not committed since {since} "
                                                         f"({outcome.reason}). {outcome.action}") + f"{RESET}")
+                # A SubagentStop message may not reach the user, so only a main-thread Stop counts as told.
+                if payload.get("hook_event_name") == "Stop":
+                    record["persist_told"] = outcome.reason
         rec.save()
     return {"systemMessage": message} if message else {}
 
 
 def main():
+    if UNAVAILABLE is not None:
+        return 0
     try:
         payload = json.loads(sys.stdin.read() or "{}")
         output = handle(payload if isinstance(payload, dict) else {}, os.environ, datetime.date.today())

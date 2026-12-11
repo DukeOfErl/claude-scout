@@ -9,8 +9,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from scout_hooks import safeio  # noqa: E402
-from scout_hooks.paths import paths as resolve_paths  # noqa: E402
+try:
+    from scout_hooks import safeio
+    from scout_hooks.paths import paths as resolve_paths
+    UNAVAILABLE = None
+except ImportError as exc:  # stay quiet on a platform scout does not support
+    UNAVAILABLE = exc
 
 
 def check(payload, env):
@@ -37,6 +41,8 @@ def check(payload, env):
 
 
 def main():
+    if UNAVAILABLE is not None:
+        return 0
     try:
         payload = json.loads(sys.stdin.read() or "{}")
     except ValueError:

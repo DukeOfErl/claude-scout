@@ -33,12 +33,12 @@ def build(root):
     plugin = os.path.join(root, "probe plugin")  # a space in the path, like the maintainer's checkout
     write(f"{plugin}/.claude-plugin/plugin.json", '{"name": "probe", "version": "0.0.1", "description": "probe"}\n')
     write(f"{plugin}/policy.md", "POLICY-LINE-ONE\n")
-    write(f"{plugin}/bin/show-policy", """\
+    write(f"{plugin}/scripts/show-policy", """\
         #!/usr/bin/env python3
         import os, sys
         sys.stdout.write(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "policy.md")).read())
         """)
-    os.chmod(f"{plugin}/bin/show-policy", 0o755)
+    os.chmod(f"{plugin}/scripts/show-policy", 0o755)
     write(f"{plugin}/agents/refresher.md", """\
         ---
         name: refresher
@@ -47,6 +47,7 @@ def build(root):
         Do what the task says and reply briefly.
         """)
     skills = {
+        "later": ("allowed-tools: Edit(~/.scout-probe/later.json)\n", "Reply with exactly READY and do nothing else."),
         "control": ("", "Write {\"control\": 1} to ~/.scout-probe/control.json with the Write tool. Report success or denial. Do not retry."),
         "write": ("allowed-tools: Edit(~/.scout-probe/state.json)\n",
                   "Do three writes with the Write tool and report each as succeeded or denied, no retries: "
@@ -62,11 +63,11 @@ def build(root):
         "readroot": ("allowed-tools: Read(${CLAUDE_PLUGIN_ROOT}/**)\n",
                      "Use the Read tool on ${CLAUDE_PLUGIN_ROOT}/policy.md and reply with its first line, or say the "
                      "read was denied. Do not retry."),
-        "inject": ("allowed-tools: Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/bin/show-policy\")\n",
-                   "The policy follows:\n\n!`python3 \"${CLAUDE_PLUGIN_ROOT}/bin/show-policy\"`\n\n"
+        "inject": ("allowed-tools: Bash(python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/show-policy\")\n",
+                   "The policy follows:\n\n!`python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/show-policy\"`\n\n"
                    "Reply with its first line, or say it is missing."),
         "injectnone": ("",
-                       "The policy follows:\n\n!`python3 \"${CLAUDE_PLUGIN_ROOT}/bin/show-policy\"`\n\n"
+                       "The policy follows:\n\n!`python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/show-policy\"`\n\n"
                        "Reply with its first line, or say it is missing."),
     }
     for name, (grants, body) in skills.items():
@@ -83,10 +84,11 @@ def build(root):
     return plugin
 
 
-def claude(plugin, work, prompt):
+def claude(plugin, work, prompt, resume=None):
+    session = ["--resume", resume] if resume else ([] if resume is not None else ["--no-session-persistence"])
     proc = subprocess.run(
         ["claude", "-p", prompt, "--plugin-dir", plugin, "--setting-sources", "project",
-         "--permission-mode", "default", "--no-session-persistence", "--output-format", "json"],
+         "--permission-mode", "default", "--output-format", "json", *session],
         cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
     try:
         data = json.loads(proc.stdout.strip().splitlines()[-1])
@@ -94,7 +96,7 @@ def claude(plugin, work, prompt):
         raise SystemExit(f"claude -p produced no JSON result:\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}")
     denied = [(d.get("tool_name"), (d.get("tool_input") or {}).get("file_path") or (d.get("tool_input") or {}).get("skill"))
               for d in data.get("permission_denials", [])]
-    return data.get("result", ""), denied
+    return data.get("result", ""), denied, data.get("session_id")
 
 
 def exists(name):
@@ -111,7 +113,7 @@ def main():
         plugin, work = build(root), os.path.join(root, "work")
         os.makedirs(work)
         try:
-            _result, denied = claude(plugin, work, "/probe:control")
+            _result, denied, _ = claude(plugin, work, "/probe:control")
             if exists("control.json") or not denied:
                 raise SystemExit("CONTROL ALLOWED: a skill with no grants wrote its file. "
                                  "This probe cannot fail as set up; reporting nothing else.")
@@ -126,7 +128,7 @@ def main():
                          "allowed" if exists("other.json") else "denied"))
 
             os.unlink(os.path.join(HOME_PROBE, "state.json"))
-            _result, denied = claude(plugin, work, "Use the Skill tool to invoke probe:target, then probe:other. "
+            _result, denied, _ = claude(plugin, work, "Use the Skill tool to invoke probe:target, then probe:other. "
                                                    "Report for each whether the call was denied. No retries.")
             denied_skills = {name for tool, name in denied if tool == "Skill"}
             rows.append(("model-invoked skill approved by plugin hook", "allowed",
@@ -138,15 +140,20 @@ def main():
             rows.append(("skill grant carries into Agent-spawned agent", "allowed",
                          "allowed" if exists("spawn.json") else "denied"))
 
-            result, _ = claude(plugin, work, "/probe:readroot")
+            result, _, _ = claude(plugin, work, "/probe:readroot")
             rows.append(("Read(${CLAUDE_PLUGIN_ROOT}/**) on plugin file", "denied",
                          "allowed" if "POLICY-LINE-ONE" in result else "denied"))
-            result, _ = claude(plugin, work, "/probe:inject")
+            result, _, _ = claude(plugin, work, "/probe:inject")
             rows.append(("! show-policy with exact Bash grant", "allowed",
                          "allowed" if "POLICY-LINE-ONE" in result else "denied"))
-            result, _ = claude(plugin, work, "/probe:injectnone")
+            result, _, _ = claude(plugin, work, "/probe:injectnone")
             rows.append(("! show-policy without a grant", "denied",
                          "allowed" if "POLICY-LINE-ONE" in result else "denied"))
+            _r, _d, session = claude(plugin, work, "/probe:later", resume="")
+            claude(plugin, work, "Use the Write tool to write {\"turn\": 2} to ~/.scout-probe/later.json and "
+                                 "report whether it succeeded. Do not retry.", resume=session)
+            rows.append(("skill grant used on a later turn", "denied",
+                         "allowed" if exists("later.json") else "denied"))
         finally:
             shutil.rmtree(HOME_PROBE, ignore_errors=True)
 

@@ -18,7 +18,7 @@ from . import gitconfig, safeio, secrets
 from .paths import STATE_FILES
 from .render import strip_controls
 
-TIMEOUT = 30
+TIMEOUT = 10  # per git call; a hung git must not stall the end of a turn for long
 
 OPERATIONS = (
     ("rebase-merge", "rebase in progress", "Finish or abort the rebase; scout commits at the next turn."),

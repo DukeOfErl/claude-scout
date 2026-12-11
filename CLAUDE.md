@@ -11,7 +11,7 @@ never loaded by users.
 
 - `.claude-plugin/marketplace.json`: the repo's own marketplace (one plugin, source `./plugins/scout`).
 - `plugins/scout/policy.md`: the single policy (gate, review, scoring, suggestion rules, onboarding,
-  push rules). Each skill inlines it at invocation through `bin/show-policy` under an exact Bash rule
+  push rules). Each skill inlines it at invocation through `scripts/show-policy` under an exact Bash rule
   (ADR 0010, design D9).
 - `plugins/scout/skills/{suggest,refresh,status}`: thin skills with exact `allowed-tools`. `refresh`
   forks into the `scout:refresher` agent; `suggest` and `status` read state only through
@@ -32,7 +32,9 @@ never loaded by users.
 
 - Tests: `python3 -m unittest discover -s tests -t .` (stdlib only, no network). Fixtures must be
   synthetic: `tests/test_fixtures_synthetic.py` enforces it.
-- Validate: `claude plugin validate --strict .`
+- Validate both the marketplace and the plugin: `claude plugin validate --strict .` and
+  `claude plugin validate --strict plugins/scout`. The first checks only the marketplace file.
+- Installed copies are cached by `version`: bump it in `plugin.json` for every change users should get.
 - Try the plugin: `claude --plugin-dir plugins/scout`, optionally with `SCOUT_STATE_DIR=<scratch dir>`.
   **Never** add this checkout as a marketplace for daily use: a local-path marketplace loads in place and
   would run a dev branch's hooks in every session (ADR 0020).

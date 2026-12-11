@@ -5,7 +5,7 @@ context: fork
 agent: scout:refresher
 background: true
 allowed-tools:
-  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" refresh)
+  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy" refresh)
   - Read(~/.scout/**)
   - Read(~/.cache/scout/**)
   - Edit(~/.scout/state.json)
@@ -18,7 +18,7 @@ allowed-tools:
   - WebSearch
 ---
 
-!`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" refresh`
+!`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy" refresh`
 
 ---
 

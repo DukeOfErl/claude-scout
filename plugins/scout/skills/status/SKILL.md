@@ -2,12 +2,12 @@
 name: status
 description: Report scout's state. Shows the digest, item statuses, recent suggestions, whether a suggestion is due, persistence problems and unpushed commits. Use when the user asks for scout's status, or when a scout warning tells them to run it.
 allowed-tools:
-  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" status)
+  - Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy" status)
   - Read(~/.scout/**)
   - Read(~/.cache/scout/**)
 ---
 
-!`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy" status`
+!`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy" status`
 
 ---
 

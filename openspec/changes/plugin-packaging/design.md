@@ -174,8 +174,8 @@ says to drop the profile key only when it equals the setting. New options are an
 - `status` uses the `reader` fork for the report. The main thread asks the push question if one is due.
 
 **How each command gets the shared policy.** `policy.md` exists once, in the plugin. Each SKILL.md
-inlines it at invocation with `` !`python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy"` ``, under the exact
-allow rule `Bash(python3 "${CLAUDE_PLUGIN_ROOT}/bin/show-policy")`. A `Read` of the plugin directory
+inlines it at invocation with `` !`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy"` ``, under the exact
+allow rule `Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/show-policy")`. A `Read` of the plugin directory
 would prompt: `${CLAUDE_PLUGIN_ROOT}` is not substituted in `Read` rules, and `cat` outside the
 working directory is refused (ADR 0010).
 

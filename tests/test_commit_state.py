@@ -227,6 +227,27 @@ class RepositoryChecks(Base):
                 failure = self._refused("unexpected key")
                 self.assertIn(key.lower(), failure["reason"].lower())
 
+    def test_common_harmless_keys_are_allowed(self):
+        """VS Code writes branch.<name>.vscode-merge-base when it opens a repo; git's pull hint suggests
+        pull.rebase. Refusing them would raise persistence warnings for ordinary setups."""
+        self.baseline()
+        git(self.state, "config", "branch.main.vscode-merge-base", "origin/main")
+        git(self.state, "config", "pull.rebase", "false")
+        self.write("state.json", {"items": [{"id": "v"}]})
+        self.stop()
+        self.assertEqual(self.commits(), 2)
+        self.assertNotIn("persist_failure", self.record())
+
+    def test_reftable_repository_refused_with_a_clear_reason(self):
+        """With reftable, .git/HEAD always reads `ref: refs/heads/.invalid`, so the detached-HEAD check
+        cannot work. Such a repository is refused by name rather than half-checked."""
+        self.baseline()
+        with open(os.path.join(self.state, ".git", "config"), "a") as handle:
+            handle.write("[extensions]\n\trefstorage = reftable\n")
+        self.write("state.json", {"items": [{"id": "rt"}]})
+        failure = self._refused("refstorage")
+        self.assertIn("extensions.refstorage", failure["reason"])
+
     def test_gitfile_refused(self):
         elsewhere = os.path.join(self.tmp, "elsewhere")
         self.init_repo(elsewhere)
@@ -383,6 +404,16 @@ class UnsafeStates(Base):
         self.assertIn("systemMessage", self.stop())
         self.assertEqual(self.stop(), {})
         self.assertEqual(self.record()["persist_failure"]["since"], "2026-12-09")
+
+    def test_warning_first_raised_in_a_subagent_is_repeated_at_the_next_main_turn(self):
+        """A SubagentStop systemMessage may not reach the user (unverified, ADR 0010), so a failure first
+        raised there is told again at the next main-thread Stop, and only once there."""
+        self.baseline()
+        open(os.path.join(self.state, ".git", "index.lock"), "w").close()
+        self.write("state.json", {"items": [{"id": "s"}]})
+        self.assertIn("systemMessage", self.stop(event="SubagentStop", agent_type="scout:refresher"))
+        self.assertIn("systemMessage", self.stop(event="Stop"))
+        self.assertEqual(self.stop(event="Stop"), {})
 
     def test_git_missing_exits_quietly(self):
         self.baseline()
