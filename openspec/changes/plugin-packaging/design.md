@@ -168,7 +168,10 @@ says to drop the profile key only when it equals the setting. New options are an
   exists, it builds the card through the `reader` agent (fork), which reads state and digest and
   returns `{item_id, card}`. The main thread prints the card and asks for the reaction, and the policy
   updates `state.json` and `suggestion_log`.
-- `refresh` uses `context: fork` with `agent: scout:refresher` and `background: true`. The agent name
+- `refresh` uses `context: fork` with `agent: scout:refresher` and `background: true`. Observed
+interactively, the fork runs while the user keeps typing (ADR 0010). A `SubagentStop` hook's
+`systemMessage` is not shown, so `on_stop.py` repeats a warning first raised there at the next
+main-thread `Stop`. The agent name
   must carry the plugin namespace: a bare `refresher` silently runs as `general-purpose` (ADR 0010). Without a profile it
   stops at once.
 - `status` uses the `reader` fork for the report. The main thread asks the push question if one is due.

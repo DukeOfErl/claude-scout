@@ -61,9 +61,19 @@ settings excluded. The probe plugin is kept out of the repo. Its skills and hook
 
 **Re-run on 2026-12-11 against 2.1.345** with `tests/probes/allowed_tools_probe.py`: all 11 probe cases match the table above.
 
-**Not yet verified**, because it needs an interactive session: whether a `background: true` fork lets
-the user keep typing in the foreground, and whether a `systemMessage` from a `SubagentStop` hook is shown
-to the user.
+### Interactive (observed by the maintainer, 2026-12-11)
+
+A probe skill with `context: fork`, `agent: probe:refresher` and `background: true` ran a 25-second task.
+
+- The user could keep typing while it ran. The fork finished, and its result reached the main
+  conversation as a message from the background agent, which Claude then relayed.
+- **A `systemMessage` returned by a `SubagentStop` hook was not shown to the user.** No line from the
+  probe's hook appeared. Anything the user must see has to be emitted from a main-thread `Stop` or from
+  `SessionStart`.
+- In print mode (`-p`), the same fork can end with the session before finishing. An independent re-run
+  in another session saw that. Headless tests of background forks are therefore not conclusive.
+- `--setting-sources project` does not keep claude.ai connectors out of a session. Isolation tests
+  should not assume it does.
 
 ## Trade-off
 

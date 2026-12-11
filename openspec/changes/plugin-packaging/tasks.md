@@ -8,7 +8,7 @@ Every platform check records the date, `claude --version` and the command or doc
 - [x] 1.1 Read the current plugins-reference, hooks, skills, permissions and permission-modes docs, and confirm design Context line by line. Verify: ADR 0010 lists each fact with page, date and version, and any difference is fixed in design.md before coding.
 - [x] 1.2 Exact grants: a probe skill with `Edit(~/.scout/state.json)` writes it without a prompt in default mode, and a write to `~/.scout/.git/config` from the same skill prompts. Verify: both outcomes are recorded. If the first prompts, stop and revisit D2 with the maintainer.
 - [x] 1.3 Model-invoked approval: probe a plugin `PreToolUse` hook on `Skill` that allows only `scout:refresh`/`scout:suggest`. Verify: a model-invoked `scout:refresh` runs without a prompt, a model-invoked other skill still prompts, and a control run without the hook prompts. Adopt per D9 only if all three hold.
-- [ ] 1.4 Forks: `context: fork` + `background: true` runs without blocking the foreground interactively, `SubagentStop` reports `agent_type` `scout:refresher`, and a `systemMessage` from `SubagentStop` is shown to the user. Verify: each observed in a live session and recorded.
+- [x] 1.4 Forks: `context: fork` + `background: true` runs without blocking the foreground interactively, `SubagentStop` reports `agent_type` `scout:refresher`, and a `systemMessage` from `SubagentStop` is shown to the user. Verify: each observed in a live session and recorded.
 
 ## 2. Scaffold
 

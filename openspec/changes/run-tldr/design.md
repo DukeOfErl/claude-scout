@@ -22,6 +22,15 @@ own clauses later. Rewording the model's `run_log.summary`.
 
 ## Decisions
 
+### D0. Where the line can be shown (observed 2026-12-11, ADR 0010)
+
+A `systemMessage` from a `SubagentStop` hook is not shown to the user, so the forked refresh's own stop
+cannot announce anything. When the background agent finishes, Claude relays its result in a main-thread
+turn, and that turn ends with a `Stop`. The announce step therefore runs on `SubagentStop` only to take
+the snapshot and compute the line, which it stores as `pending_live`. The next main-thread `Stop` shows
+it. The same applies to D3's warning. This keeps the spec's "in the session where the refresh ran, when
+it finishes", give or take the relay turn.
+
 ### D1. An announce step inside `on_stop.py`, before the commit
 It runs under the same `flock`, so the commit and the announcement see the same state. It is not a
 separate hook entry: the platform would run that in parallel with the commit.
