@@ -187,7 +187,8 @@ and the user's reaction in `state.json`. So the main thread never reads the feed
 skill's grants carry into the agent the skill spawns.
 
 **Model-invoked commands**: a plugin `PreToolUse` hook on `Skill` returns `allow` only when
-`tool_input.skill` is exactly `scout:refresh` or `scout:suggest`. The probe in ADR 0010 showed it works,
+`tool_input.skill` is exactly `scout:refresh`, `scout:suggest` or `scout:status`. Status was added on
+2026-12-14 (maintainer's decision), because users ask for it in words and it only reads. The probe in ADR 0010 showed it works,
 and that a sibling skill it does not name is still denied. A model-invoked skill with `allowed-tools`
 otherwise needs approval each time. Either way, the policy says to announce in one sentence
 and not to retry after a refusal.

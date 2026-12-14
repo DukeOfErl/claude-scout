@@ -1,5 +1,5 @@
-"""PreToolUse self-approval (scout-commands spec: the plugin approves only its own two model-invoked
-commands). Anything but an exact match must make no decision at all."""
+"""PreToolUse self-approval (scout-commands spec: the plugin approves only its own three commands when
+Claude invokes them). Anything but an exact match must make no decision at all."""
 import json
 import os
 import subprocess
@@ -17,14 +17,14 @@ def decide(skill, tool="Skill"):
 
 
 class Approval(unittest.TestCase):
-    def test_exactly_refresh_and_suggest_are_allowed(self):
-        for skill in ("scout:refresh", "scout:suggest"):
+    def test_exactly_refresh_suggest_and_status_are_allowed(self):
+        for skill in ("scout:refresh", "scout:suggest", "scout:status"):
             out = decide(skill)
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "allow", skill)
             self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "PreToolUse")
 
     def test_everything_else_gets_no_decision(self):
-        for skill in ("scout:status", "scout:refresher", "scout:refresh ", "Scout:refresh", "other:refresh",
+        for skill in ("scout:statuses", "scout:refresher", "scout:refresh ", "Scout:refresh", "other:refresh",
                       "scout:suggest-evil", "refresh", "", None, 42):
             self.assertEqual(decide(skill), {}, repr(skill))
 

@@ -89,7 +89,7 @@ Scout's hooks are small Python scripts that run **with your user permissions, ou
 
 - **At session start**, a hook tells Claude whether a refresh or a suggestion is due, and which project you're in. It finds the project by reading `.git` files; it never runs git there. It shows you at most three lines, and only when something needs your attention.
 - **When Claude writes a scout state file**, a hook checks that the JSON parses. If it doesn't, Claude repairs it straight away.
-- **When Claude starts `/scout:refresh` or `/scout:suggest` itself**, a hook approves exactly those two commands, so a due refresh doesn't stop to ask. Every other command goes through your normal permissions.
+- **When Claude starts `/scout:refresh`, `/scout:suggest` or `/scout:status` itself**, a hook approves exactly those three commands, so a due refresh, or a status you asked for in words, doesn't stop to ask. Every other command goes through your normal permissions.
 - **At the end of each turn**, a hook commits changed state files, but only if `~/.scout/` is itself a git repository.
   - Before running git, it checks that repository's `.git`, and refuses anything unusual in its config.
   - It runs git with your repository hooks and the filesystem monitor turned off.

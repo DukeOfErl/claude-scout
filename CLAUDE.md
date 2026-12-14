@@ -19,7 +19,7 @@ never loaded by users.
 - `plugins/scout/hooks/`: stdlib Python, exec-form commands.
   - `session_start.py`: due notices, warnings within a three-line budget, project context without git.
   - `validate_json.py`: PostToolUse JSON check.
-  - `approve_skill.py`: approves exactly `scout:refresh` and `scout:suggest`.
+  - `approve_skill.py`: approves exactly `scout:refresh`, `scout:suggest` and `scout:status`.
   - `on_stop.py`: the single end-of-turn entry point; commits state (`scout_hooks/commit.py`).
   - `scout_hooks/`: shared paths, safe IO, the locked hook record, rendering, settings, git-config
     allowlist, secret patterns.

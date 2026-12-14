@@ -1,13 +1,14 @@
-"""PreToolUse hook on Skill: approve exactly scout's two model-invoked commands (design D9).
+"""PreToolUse hook on Skill: approve exactly scout's three commands when Claude invokes them (design D9).
 
-A model-invoked skill that carries allowed-tools needs approval each time (ADR 0010). Scout's refresh
-and suggest are started by Claude when they are due, so the plugin approves those two by exact name.
+A model-invoked skill that carries allowed-tools needs approval each time (ADR 0010). Claude starts
+refresh and suggest when they are due, and invokes status when the user asks for it in words; status only
+reads. So the plugin approves those three by exact name.
 Every other call gets no decision at all, so the normal permission flow applies. It never denies.
 """
 import json
 import sys
 
-ALLOWED = frozenset({"scout:refresh", "scout:suggest"})
+ALLOWED = frozenset({"scout:refresh", "scout:suggest", "scout:status"})
 
 
 def decide(payload):

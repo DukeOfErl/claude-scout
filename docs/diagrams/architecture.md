@@ -32,7 +32,7 @@ sequenceDiagram
     H-->>M: context: refresh due, suggestion due, project + hash
     M->>CC: Skill scout:refresh (announced in one sentence)
     CC->>H: PreToolUse(Skill)
-    H-->>CC: allow (exactly scout:refresh / scout:suggest)
+    H-->>CC: allow (exactly scout:refresh / suggest / status)
     CC->>F: fork with inlined policy and exact grants
     F->>F: fetch sources, gate, review, write state
     CC->>H: PostToolUse(Write ~/.scout/*.json)

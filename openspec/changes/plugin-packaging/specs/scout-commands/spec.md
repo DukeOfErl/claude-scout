@@ -50,13 +50,17 @@ refused, Claude SHALL NOT retry it in the same session.
 - **WHEN** Claude starts `/scout:refresh` because it is due, and the user refuses the approval
 - **THEN** Claude does not try again in that session, and the next session's due notice may offer it again
 
-### Requirement: The plugin approves only its own two model-invoked commands
+### Requirement: The plugin approves only its own three commands
 If the platform allows a plugin hook to approve a tool call, the plugin SHALL approve without a prompt
-only `Skill` calls naming exactly `scout:refresh` or `scout:suggest`, and nothing else. Otherwise, the
-user approves each model-invoked command, and the README says so.
+only `Skill` calls naming exactly `scout:refresh`, `scout:suggest` or `scout:status`, and nothing else.
+Otherwise, the user approves each model-invoked command, and the README says so.
+
+#### Scenario: Status asked for in words
+- **WHEN** the user asks "show me scout's status" and Claude invokes `scout:status`
+- **THEN** the command runs without an approval prompt
 
 #### Scenario: Other skill invoked
-- **WHEN** the model invokes any skill other than those two
+- **WHEN** the model invokes any skill other than those three
 - **THEN** the plugin's hook makes no decision and the normal permission flow applies
 
 ### Requirement: Feed-derived text is read in forks

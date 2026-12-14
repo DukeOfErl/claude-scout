@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file. Format foll
 - **Hooks**, written in stdlib Python:
   - At session start: due notices for Claude, and at most three lines for the user. Lines cover persistence failures, an unreadable `state.json` (with the last good commit), 0.1.0 leftovers and silence counted in active days. A setup hint shows before onboarding. The current project is resolved without running git.
   - Validation of state JSON on write; the error goes back to Claude, which repairs the file.
-  - A plugin hook approves only `scout:refresh` and `scout:suggest`.
+  - A plugin hook approves only scout's own three commands (`scout:refresh`, `scout:suggest`, `scout:status`) when Claude invokes them.
   - The state commit at the end of each turn (see Changed).
 - The minimum days between suggestions is a plugin setting (`userConfig`), with no manifest default. A value left in `profile.json` from 0.1.0 is used until the setting is set. New plugin options are announced once.
 - Tests (`python3 -m unittest discover -s tests -t .`), ADRs in `docs/decisions/`, diagrams in `docs/diagrams/`, and a developer `CLAUDE.md`.
