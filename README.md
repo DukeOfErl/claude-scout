@@ -69,7 +69,7 @@ On macOS, `python3` must be a real interpreter (from the Command Line Tools, Hom
 
 ### Settings
 
-Each setting is a row in `/config` (Claude Code 2.1.269 or later).
+Each setting is a row in `/config` (Claude Code 2.1.269 or later), or run `/plugin configure scout@claude-scout`.
 
 - **Days between suggestions**: at least this many days between unprompted suggestions. Empty means 7.
 
@@ -108,7 +108,7 @@ The marketplace clone in `~/.claude/plugins/marketplaces/` holds this whole repo
 To keep a history, make `~/.scout/` a git repository of its own, for example:
 
 ```
-git -C ~/.scout init
+git init ~/.scout
 printf '*\n!.gitignore\n!state.json\n!digest.md\n!profile.json\n' > ~/.scout/.gitignore
 ```
 

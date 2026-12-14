@@ -84,7 +84,7 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 7. Documentation
 
-- [ ] 7.1 README (repo and plugin). Cover:
+- [x] 7.1 README (repo and plugin). Cover:
   - install (both forms, in-session so the settings dialog appears) and how to reopen settings;
   - platforms and `python3`;
   - what hooks do and that they run with the user's permissions;
@@ -96,12 +96,12 @@ Every platform check records the date, `claude --version` and the command or doc
 
   Verify: each command runs as written in a scratch config dir.
 - [x] 7.2 Add ADRs 0000 (template), 0010 (platform facts, from task 1), 0020 (layout and marketplace), 0030 (state in `~/.scout`, exact grants), 0040 (hook commits: the repository rule, the checks, the isolated git), and 0050 (`userConfig` without a manifest default). Verify: each claim names its command, version and date, and no ADR names a personal remote or sandbox rule.
-- [ ] 7.3 Add `docs/diagrams/architecture.md` (generated where possible), a root `CLAUDE.md` (architecture, the `--plugin-dir` dev loop, the test command, and "never install the dev checkout as a marketplace") and `docs/REQUIREMENTS.md` as a pointer to `openspec/specs/`. Verify: the diagrams render on GitHub, and none of these files sit under `plugins/scout/`.
+- [x] 7.3 Add `docs/diagrams/architecture.md` (generated where possible), a root `CLAUDE.md` (architecture, the `--plugin-dir` dev loop, the test command, and "never install the dev checkout as a marketplace") and `docs/REQUIREMENTS.md` as a pointer to `openspec/specs/`. Verify: the diagrams render on GitHub, and none of these files sit under `plugins/scout/`.
 - [x] 7.4 Update `CHANGELOG.md` `[Unreleased]` with entries for every proposal bullet, BREAKING marked. Remove repo-root `SKILL.md` and `scripts/`. Verify: `git grep` finds `check-due`, `validate.sh` and `~/.claude/scout` only in CHANGELOG history and the upgrade section.
 
 ## 8. Integration checks
 
-- [ ] 8.1 Fresh install from the pushed branch's GitHub marketplace into an empty `CLAUDE_CONFIG_DIR`, with `SCOUT_STATE_DIR` set to scratch. Verify:
+- [x] 8.1 Fresh install from the pushed branch's GitHub marketplace into an empty `CLAUDE_CONFIG_DIR`, with `SCOUT_STATE_DIR` set to scratch. Verify:
   - the three commands are listed;
   - the setup hint shows once;
   - `/scout:suggest` onboards and starts a refresh;
