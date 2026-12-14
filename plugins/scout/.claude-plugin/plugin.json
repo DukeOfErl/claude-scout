@@ -1,6 +1,6 @@
 {
   "name": "scout",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "Tracks curated GenAI sources, keeps a traction-gated, reviewed and scored digest of tools and concepts, and suggests one high-value item at opportune moments, matched to your projects and learning goals. Needs python3 on PATH; Linux, macOS and WSL.",
   "author": {
     "name": "DukeOfErl"
