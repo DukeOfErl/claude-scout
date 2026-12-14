@@ -1,0 +1,33 @@
+{
+  "name": "scout",
+  "version": "0.2.0-alpha.1",
+  "description": "Tracks curated GenAI sources, keeps a traction-gated, reviewed and scored digest of tools and concepts, and suggests one high-value item at opportune moments, matched to your projects and learning goals. Needs python3 on PATH; Linux, macOS and WSL.",
+  "author": {
+    "name": "DukeOfErl"
+  },
+  "homepage": "https://github.com/DukeOfErl/claude-scout",
+  "repository": "https://github.com/DukeOfErl/claude-scout",
+  "license": "MIT",
+  "keywords": [
+    "genai",
+    "digest",
+    "suggestions",
+    "learning"
+  ],
+  "userConfig": {
+    "min_days_between_suggestions": {
+      "type": "number",
+      "title": "Days between suggestions",
+      "description": "At least this many days between unprompted suggestions. Leave empty for 7.",
+      "min": 1
+    }
+  },
+  "network": {
+    "hosts": [
+      "genaipm.com",
+      "latent.space",
+      "tldr.tech",
+      "huggingface.co"
+    ]
+  }
+}

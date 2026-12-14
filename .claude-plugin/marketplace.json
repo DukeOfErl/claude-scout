@@ -1,0 +1,14 @@
+{
+  "name": "claude-scout",
+  "description": "Scout: traction-gated, reviewed GenAI tool and concept suggestions for Claude Code",
+  "owner": {
+    "name": "DukeOfErl"
+  },
+  "plugins": [
+    {
+      "name": "scout",
+      "source": "./plugins/scout",
+      "description": "Tracks curated GenAI sources, keeps a traction-gated, reviewed digest, and suggests one item at the right moment"
+    }
+  ]
+}
