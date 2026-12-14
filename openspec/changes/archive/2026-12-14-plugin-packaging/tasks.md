@@ -112,9 +112,15 @@ Every platform check records the date, `claude --version` and the command or doc
 
 ## 9. Migrate the maintainer's install (each settings edit shown and approved first)
 
-- [ ] 9.1 Remove the 0.1.0 pieces: the settings hook entry and the scout allow rules (`validate.sh` ×2, `Read`/`Edit(~/.claude/scout/**)`). Ask about the source `WebFetch` and `WebSearch` rules. Remove the clone if clean, and rewrite the global CLAUDE.md Scout section. Verify: the next session shows no leftover warning, and `/scout` does not resolve.
-- [ ] 9.2 Move the state to `~/.scout/`, validate it, and remove `scout/` from the config repository in a commit there. Verify: the three files parse in `~/.scout/`, and `git -C ~/.claude ls-files scout` is empty.
-- [ ] 9.3 Install from the GitHub marketplace in-session and set the cadence to 3. Verify: the SessionStart context reports cap 3 from the plugin setting, and the mismatch notice does not appear.
+- [x] 9.1 Remove the 0.1.0 pieces: the settings hook entry and the scout allow rules (`validate.sh` ×2, `Read`/`Edit(~/.claude/scout/**)`). Ask about the source `WebFetch` and `WebSearch` rules. Remove the clone if clean, and rewrite the global CLAUDE.md Scout section. Verify: the next session shows no leftover warning, and `/scout` does not resolve.
+- [x] 9.2 Move the state to `~/.scout/`, validate it, and remove `scout/` from the config repository in a commit there. Verify: the three files parse in `~/.scout/`, and `git -C ~/.claude ls-files scout` is empty.
+- [x] 9.3 Install from the GitHub marketplace in-session and set the cadence to 3. Verify: the SessionStart context reports cap 3 from the plugin setting, and the mismatch notice does not appear.
+
+Migration done 2026-12-14. The plugin was installed from the shell
+(`claude plugin install scout@claude-scout --config min_days_between_suggestions=3`), not in-session: the flag
+sets the option without the dialog. `~/.scout` is a private `scout-state` repository. A headless
+`/scout:status` against the real state produced the report, and the hooks ran: the record was written, and
+the commit hook passed its repository checks with `ahead` 0.
 
 ## Workflow follow-up
 
