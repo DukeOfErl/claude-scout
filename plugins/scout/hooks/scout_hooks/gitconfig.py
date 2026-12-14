@@ -27,14 +27,16 @@ def entries(text):
     """Yield (section, subsection, key) for every key in the config text.
 
     Raises ValueError on a line this reader does not understand; the caller treats that as a refusal.
+    Lines are split on "\n" only, as git splits them (str.splitlines would also split on \x85 and others).
+    A line ending in a backslash is refused rather than followed: git's continuation rules (escaped
+    backslashes, comments, quotes) are easy to get subtly wrong, and a scout-only repository never needs
+    a continuation, so refusing is the cheap direction of error (code review 2026-12-14).
     """
     section = subsection = None
-    continued = False
-    for number, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
-        if continued:
-            continued = line.endswith("\\")
-            continue
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip("\r").strip()
+        if line.endswith("\\"):
+            raise ValueError(f"line {number} ends in a backslash")
         if not line or line[0] in "#;":
             continue
         match = _SECTION.match(line)
@@ -46,7 +48,6 @@ def entries(text):
             continue
         match = _KEY.match(line)
         if match and section is not None:
-            continued = line.endswith("\\")
             yield section, subsection, match.group(1).lower()
             continue
         raise ValueError(f"line {number}")

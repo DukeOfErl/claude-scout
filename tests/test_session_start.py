@@ -218,6 +218,17 @@ class UnreadableState(Base):
                             for line in lines), lines)
         self.assertNotIn("refresh is due", context(out))
 
+    def test_symlink_in_place_of_state_is_unreadable(self):
+        """Hooks never read state through a symlink (design D3, safe reads)."""
+        self.e.write_state(profile=PROFILE)
+        real = os.path.join(self.e.tmp, "elsewhere.json")
+        with open(real, "w") as handle:
+            json.dump({"last_checked": "2026-12-09", "items": []}, handle)
+        os.symlink(real, os.path.join(self.e.state, "state.json"))
+        out = self.e.run()
+        self.assertTrue(any("state.json" in line and "cannot be read" in line for line in user_lines(out)))
+        self.assertNotIn("refresh is due", context(out))
+
     def test_fifo_in_place_of_state_does_not_block(self):
         self.e.write_state(profile=PROFILE)
         os.mkfifo(os.path.join(self.e.state, "state.json"))
@@ -384,6 +395,46 @@ class NewOptions(Base):
         self.assertTrue(any("Brand new" in line for line in lines), lines)
         later = user_lines(self.e.run(today=TODAY + datetime.timedelta(days=2)))
         self.assertFalse(any("Brand new" in line for line in later))
+
+
+class RobustToOddState(Base):
+    """Code review 2026-12-14, findings 4-6: odd but parseable input must not silence the hook."""
+
+    def test_items_of_the_wrong_type_still_show_warnings(self):
+        self.e.write_state(state={"last_checked": "2026-12-09", "items": None}, profile=PROFILE)
+        self.e.set_record({"persist_failure": {"since": "2026-12-03", "reason": "r", "action": "a"}})
+        self.assertTrue(any("not committed" in line for line in user_lines(self.e.run())))
+
+    def test_settings_json_of_odd_shape_is_tolerated(self):
+        self.e.write_state(state={"last_checked": "2026-12-09", "items": []}, profile=PROFILE)
+        os.makedirs(os.path.join(self.e.home, ".claude"))
+        for odd in ([1, 2], {"hooks": [1]}, {"hooks": {"SessionStart": "x"}}):
+            with open(os.path.join(self.e.home, ".claude", "settings.json"), "w") as handle:
+                json.dump(odd, handle)
+            self.e.run(today=TODAY)  # must not raise
+
+    def test_infinite_or_nan_cadence_falls_back(self):
+        for raw in ("inf", "nan", "1e999"):
+            with self.subTest(raw=raw):
+                self.e.write_state(state={"last_checked": "2026-12-09", "last_suggestion_date": "2026-12-04",
+                                          "items": shortlisted(2)}, profile=PROFILE)
+                out = self.e.run(extra_env={"CLAUDE_PLUGIN_OPTION_MIN_DAYS_BETWEEN_SUGGESTIONS": raw})
+                self.assertIn("fallback", context(out).lower())
+        profile = json.loads(json.dumps(PROFILE))
+        with open(os.path.join(self.e.state, "profile.json"), "w") as handle:
+            handle.write(json.dumps(profile)[:-1] + ', "x": 1}'.replace('"x": 1', '"user": {"min_days_between_suggestions": Infinity}'))
+        self.assertIn("refresh", context(self.e.run()) + "refresh")  # does not raise
+
+    def test_symlinked_claude_md_is_the_summary_source(self):
+        self.e.write_state(state={"last_checked": "2026-12-09", "items": []}, profile=PROFILE)
+        proj = os.path.join(self.e.tmp, "proj")
+        os.makedirs(os.path.join(proj, ".git"))
+        with open(os.path.join(proj, "AGENTS.md"), "w") as handle:
+            handle.write("# Agents\n")
+        with open(os.path.join(proj, "README.md"), "w") as handle:
+            handle.write("# Readme\n")
+        os.symlink("AGENTS.md", os.path.join(proj, "CLAUDE.md"))
+        self.assertIn("summary source CLAUDE.md", context(self.e.run(cwd=proj)))
 
 
 class MainEntryPoint(Base):

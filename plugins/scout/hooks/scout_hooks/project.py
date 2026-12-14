@@ -48,7 +48,7 @@ def resolve_project(cwd, max_depth=64):
 def summary_hash(project):
     """Return (source file name, 16-hex sha256) for the project's summary source, or (None, None)."""
     for name in SUMMARY_SOURCES:
-        text, status = safeio.read_text(os.path.join(project, name), max_bytes=2 * 1024 * 1024)
+        text, status = safeio.read_text(os.path.join(project, name), max_bytes=2 * 1024 * 1024, follow=True)
         if status == safeio.OK:
             return name, hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
     return None, None

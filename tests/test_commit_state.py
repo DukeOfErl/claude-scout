@@ -182,6 +182,44 @@ class WhatIsCommitted(Base):
         self.assertEqual(record.get("last_commit"), git(self.state, "rev-parse", "--short", "HEAD").strip())
 
 
+class StaleRecords(Base):
+    """Code review 2026-12-14, findings 2 and 3: records must not outlive their cause."""
+
+    def test_failure_cleared_when_state_is_back_at_head(self):
+        self.baseline()
+        token = "ghp_" + "B" * 36
+        self.write("digest.md", f"# Digest\nleaked {token}\n")
+        self.stop()
+        self.assertIn("persist_failure", self.record())
+        git(self.state, "checkout", "--", "digest.md")
+        self.stop()
+        self.assertNotIn("persist_failure", self.record())
+        self.assertNotIn("persist_told", self.record())
+
+    def test_failure_cleared_when_the_repository_is_removed(self):
+        self.baseline()
+        open(os.path.join(self.state, ".git", "index.lock"), "w").close()
+        self.write("state.json", {"items": [{"id": "gone"}]})
+        self.stop()
+        self.assertIn("persist_failure", self.record())
+        shutil.rmtree(os.path.join(self.state, ".git"))
+        self.stop()
+        self.assertNotIn("persist_failure", self.record())
+
+    def test_ahead_recomputed_after_a_push_without_a_new_commit(self):
+        origin = os.path.join(self.tmp, "origin.git")
+        subprocess.run([REAL_GIT, "init", "-q", "--bare", origin], check=True)
+        self.baseline()
+        git(self.state, "remote", "add", "origin", origin)
+        git(self.state, "push", "-q", "-u", "origin", "main")
+        self.write("state.json", {"items": [{"id": "p1"}]})
+        self.stop()
+        self.assertEqual(self.record().get("ahead"), 1)
+        git(self.state, "push", "-q", "origin", "main")
+        self.stop()
+        self.assertEqual(self.record().get("ahead"), 0)
+
+
 class UnpushedCount(Base):
     def test_ahead_count_recorded_after_commit(self):
         """Spec: background runs only report local unpushed counts; the model has no git, so the hook

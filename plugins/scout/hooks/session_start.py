@@ -34,7 +34,10 @@ def _date(value):
 
 
 def _eligible(state):
-    return [item for item in state.get("items", []) if isinstance(item, dict) and (
+    items = state.get("items")
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict) and (
         item.get("status") == "shortlisted"
         or (item.get("status") == "new" and item.get("class") == "standard"))]
 
@@ -42,8 +45,9 @@ def _eligible(state):
 def _leftovers(p):
     found = []
     settings, status = safeio.load_json(os.path.join(p.config_dir, "settings.json"))
-    if status == safeio.OK and "scout/check-due.sh" in json.dumps(
-            (settings or {}).get("hooks", {}).get("SessionStart", [])):
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    starts = hooks.get("SessionStart") if isinstance(hooks, dict) else None
+    if status == safeio.OK and "scout/check-due.sh" in json.dumps(starts):
         found.append(f"the check-due.sh hook in {p.display(os.path.join(p.config_dir, 'settings.json'))}")
     skill = os.path.join(p.config_dir, "skills", "scout", "SKILL.md")
     text, status = safeio.read_text(skill, max_bytes=256 * 1024)

@@ -155,6 +155,7 @@ def run(state_dir, env, hooks_dir, record, today):
         return _refuse(reason, action)
     if not changed:
         record.pop("invalid_pending", None)
+        _record_ahead(git, record)
         return Outcome("nothing")
 
     gitdir = os.path.join(state_dir, ".git")
@@ -200,6 +201,13 @@ def run(state_dir, env, hooks_dir, record, today):
             reason, action = _failure_from_git(result.stderr + result.stdout)
             return _refuse(reason, action)
     head = git.run("rev-parse", "--short", "HEAD")
-    upstream = git.run("rev-list", "--count", "@{u}..HEAD")
-    record["ahead"] = int(upstream.stdout.strip()) if upstream.returncode == 0 and upstream.stdout.strip().isdigit() else None
+    _record_ahead(git, record)
     return Outcome("committed", commit=head.stdout.strip() or None)
+
+
+def _record_ahead(git, record):
+    """Local count of commits not on the upstream; None without an upstream. Recomputed on every run
+    with a repository, so a push made in between is reflected (code review 2026-12-14)."""
+    upstream = git.run("rev-list", "--count", "@{u}..HEAD")
+    text = upstream.stdout.strip()
+    record["ahead"] = int(text) if upstream.returncode == 0 and text.isdigit() else None

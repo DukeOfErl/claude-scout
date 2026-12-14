@@ -15,9 +15,15 @@ MAX_BYTES = 8 * 1024 * 1024
 OK, MISSING, UNREADABLE, INVALID = "ok", "missing", "unreadable", "invalid"
 
 
-def read_text(path, max_bytes=MAX_BYTES):
-    """Return (text, status). status is ok, missing or unreadable."""
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+def read_text(path, max_bytes=MAX_BYTES, follow=False):
+    """Return (text, status). status is ok, missing or unreadable.
+
+    follow=True follows a symlink in the last component; use it only for files a hook merely reads
+    and hashes (a project's CLAUDE.md is often a link to AGENTS.md). The target must still be a
+    regular file within the size cap.
+    """
+    nofollow = 0 if follow else getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | os.O_NONBLOCK | nofollow | getattr(os, "O_CLOEXEC", 0)
     try:
         fd = os.open(path, flags)
     except FileNotFoundError:

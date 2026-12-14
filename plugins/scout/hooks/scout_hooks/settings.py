@@ -1,4 +1,5 @@
 """The cadence setting: plugin option first, then the 0.1.0 profile key, then 7 (user-settings spec)."""
+import math
 from dataclasses import dataclass
 from typing import Optional
 
@@ -16,7 +17,7 @@ def _positive_int(value):
         number = float(value)
     except (TypeError, ValueError):
         return None, "invalid"
-    if number != int(number) or number < 1:
+    if not math.isfinite(number) or number != int(number) or number < 1:
         return None, "invalid"
     return int(number), "ok"
 

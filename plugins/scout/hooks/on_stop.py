@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    from scout_hooks import commit
+    from scout_hooks import commit, safeio
     from scout_hooks.paths import paths as resolve_paths
     from scout_hooks.record import Record
     from scout_hooks.render import YELLOW, RESET, strip_controls
@@ -23,9 +23,23 @@ except ImportError as exc:  # e.g. no fcntl on native Windows: stay quiet rather
 LOCK_WAIT = 15
 
 
+def _clear_stale_failure(p):
+    """No repository any more: a recorded failure no longer has a cause (code review 2026-12-14)."""
+    data, status = safeio.load_json(os.path.join(p.data_dir, "record.json"))
+    if status != safeio.OK or not isinstance(data, dict) or "persist_failure" not in data:
+        return  # the common case stays a single read, with no lock and no write
+    with Record(p, wait=LOCK_WAIT) as rec:
+        if rec.writable and (rec.data.pop("persist_failure", None) is not None
+                             or rec.data.pop("persist_told", None) is not None):
+            rec.save()
+
+
 def handle(payload, env, today):
     p = resolve_paths(env)
-    if not p.data_dir or not os.path.lexists(os.path.join(p.state_dir, ".git")):
+    if not p.data_dir:
+        return {}
+    if not os.path.lexists(os.path.join(p.state_dir, ".git")):
+        _clear_stale_failure(p)
         return {}  # the common case: no repository opened for scout
     hooks_dir = os.path.join(p.data_dir, "empty-hooks")
     os.makedirs(hooks_dir, mode=0o700, exist_ok=True)
@@ -35,7 +49,7 @@ def handle(payload, env, today):
         record = rec.data
         outcome = commit.run(p.state_dir, env, hooks_dir, record, today)
         message = None
-        if outcome.kind == "committed":
+        if outcome.kind in ("committed", "nothing"):
             record.pop("persist_failure", None)
             record.pop("persist_told", None)
             if outcome.commit:
